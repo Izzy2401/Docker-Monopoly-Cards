@@ -1,0 +1,246 @@
+import { describe, expect, it } from 'vitest';
+import { ACTION_INFO, createDeck } from './constants';
+import {
+  allowAction, bankCard, completeSets, createGame, discardForLimit, drawTurnCards, endTurn,
+  payInteraction, playDebtOrBirthday, playImprovement, playJustSayNo, playPassGo, playProperty,
+  playSteal, payableCards, reassignWildcard, rentAmount, sendRent, startRent, suggestedPayment, toggleRentDouble,
+} from './engine';
+import { runBotStep } from './ai';
+import { executeCommand } from './commands';
+import type { Card, GameState, Player, PropertyColor } from './types';
+
+function card(kind: Card['kind'], name: string, value: number, colors: PropertyColor[] = [], action?: Card['action']): Card {
+  return { id: `${kind}-${name}-${Math.random()}`, kind, name, value, colors, action };
+}
+function money(value: number) { return card('money', `$${value}M`, value); }
+function property(color: PropertyColor, id = `${color}-${Math.random()}`) {
+  return { ...card('property', color, 1, [color]), id };
+}
+function wildcard(colors: PropertyColor[], id = `wild-${Math.random()}`) {
+  return { ...card('property', 'Wild', 1, colors), id };
+}
+function rent(colors: PropertyColor[]) { return card('rent', 'Rent', 0, colors); }
+function action(name: keyof typeof ACTION_INFO) {
+  return card('action', ACTION_INFO[name].name, ACTION_INFO[name].value, [], name);
+}
+function gameWith(overrides?: Partial<Player>[]): GameState {
+  const state = createGame([
+    { name: 'You', isBot: false }, { name: 'Maya', isBot: false },
+  ]);
+  state.phase = 'action';
+  state.players.forEach((player, index) => {
+    Object.assign(player, { hand: [], bank: [], properties: [] }, overrides?.[index]);
+  });
+  state.deck = [money(1), money(1), money(1)];
+  return state;
+}
+function withProperty(p: Player, color: PropertyColor, count = 1) {
+  p.properties.push({ color, cards: Array.from({ length: count }, () => property(color)) });
+}
+
+describe('deck and turn structure', () => {
+  it('creates the 106-card play deck with the official category counts', () => {
+    const deck = createDeck();
+    expect(deck).toHaveLength(106);
+    expect(new Set(deck.map((c) => c.id)).size).toBe(106);
+    expect(deck.filter((c) => c.kind === 'property')).toHaveLength(39);
+    expect(deck.filter((c) => c.kind === 'money')).toHaveLength(20);
+    expect(deck.filter((c) => c.kind === 'rent')).toHaveLength(13);
+    expect(deck.filter((c) => c.kind === 'action')).toHaveLength(34);
+  });
+
+  it('deals five cards and draws two at the start of a turn', () => {
+    const game = createGame([{ name: 'A', isBot: true }, { name: 'B', isBot: true }]);
+    expect(game.players.map((p) => p.hand.length)).toEqual([5, 5]);
+    expect(game.deck).toHaveLength(96);
+    expect(drawTurnCards(game).players[0].hand).toHaveLength(7);
+  });
+
+  it('supports five players and draws five after starting with an empty hand', () => {
+    const game = createGame(Array.from({ length: 5 }, (_, index) => ({ name: `P${index}`, isBot: true })));
+    expect(game.deck).toHaveLength(81);
+    game.players[0].hand = [];
+    expect(drawTurnCards(game).players[0].hand).toHaveLength(5);
+    expect(() => createGame(Array.from({ length: 6 }, (_, index) => ({ name: `P${index}`, isBot: true })))).toThrow();
+  });
+
+  it('rejects a command submitted by the wrong player', () => {
+    const game = drawTurnCards(createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }]));
+    expect(() => executeCommand(game, { type: 'end_turn' }, 'player-1')).toThrow('not your turn');
+    expect(executeCommand(game, { type: 'end_turn' }, 'player-0').currentPlayer).toBe(1);
+  });
+
+  it('banks money and limits a player to three plays', () => {
+    let game = gameWith([{ hand: [money(1), money(2), money(3)] }]);
+    game = bankCard(game, game.players[0].hand[0].id);
+    game = bankCard(game, game.players[0].hand[0].id);
+    game = bankCard(game, game.players[0].hand[0].id);
+    expect(game.playsUsed).toBe(3);
+    expect(game.players[0].bank.map((c) => c.value)).toEqual([1, 2, 3]);
+    expect(() => bankCard(game, money(4).id)).toThrow();
+  });
+
+  it('plays Pass Go and draws two extra cards', () => {
+    const game = gameWith([{ hand: [action('passgo')] }]);
+    const next = playPassGo(game, game.players[0].hand[0].id);
+    expect(next.players[0].hand).toHaveLength(2);
+    expect(next.playsUsed).toBe(1);
+    expect(next.discard[0].action).toBe('passgo');
+  });
+
+  it('enforces the seven-card end-of-turn limit', () => {
+    const game = gameWith([{ hand: Array.from({ length: 9 }, (_, i) => money(i + 1)) }]);
+    const limited = endTurn(game);
+    expect(limited.phase).toBe('discard');
+    let next = discardForLimit(limited, limited.players[0].hand[0].id);
+    next = discardForLimit(next, next.players[0].hand[0].id);
+    expect(next.players[0].hand).toHaveLength(7);
+    expect(next.phase).toBe('action');
+    expect(endTurn(next).currentPlayer).toBe(1);
+  });
+});
+
+describe('properties and rent', () => {
+  it('places a two-color wildcard in the selected legal set', () => {
+    const game = gameWith([{ hand: [wildcard(['red', 'yellow'])] }]);
+    const next = playProperty(game, game.players[0].hand[0].id, 'yellow');
+    expect(next.players[0].properties[0].color).toBe('yellow');
+    expect(next.players[0].properties[0].cards[0].assignedColor).toBe('yellow');
+  });
+
+  it('charges base rent and doubles it using two plays', () => {
+    const game = gameWith([{ hand: [rent(['orange']), action('double')] }]);
+    withProperty(game.players[0], 'orange', 3);
+    let next = startRent(game, game.players[0].hand[0].id, 'orange', 'player-1');
+    next = toggleRentDouble(next);
+    next = sendRent(next);
+    expect(next.interaction).toMatchObject({ type: 'payment', amount: 10 });
+    expect(next.playsUsed).toBe(2);
+    expect(next.players[0].hand).toHaveLength(0);
+  });
+
+  it('adds House and Hotel rent only in the correct order', () => {
+    const game = gameWith([{ hand: [action('house'), action('hotel')] }]);
+    withProperty(game.players[0], 'green', 3);
+    expect(() => playImprovement(game, game.players[0].hand[1].id, 'green')).toThrow();
+    const housed = playImprovement(game, game.players[0].hand[0].id, 'green');
+    const hotel = housed.players[0].hand.find((c) => c.action === 'hotel')!;
+    const completed = playImprovement(housed, hotel.id, 'green');
+    expect(rentAmount(completed.players[0].properties[0])).toBe(14);
+  });
+
+  it('moves property used for payment into the creditor property area', () => {
+    const game = gameWith([{ hand: [rent(['brown'])] }, {}]);
+    withProperty(game.players[0], 'brown', 2);
+    const red = property('red');
+    withProperty(game.players[1], 'red', 1);
+    game.players[1].properties[0].cards = [red];
+    let next = startRent(game, game.players[0].hand[0].id, 'brown', 'player-1');
+    next = sendRent(next);
+    const ids = suggestedPayment(game.players[1], 2);
+    next = payInteraction(next, ids);
+    expect(next.players[1].properties).toHaveLength(0);
+    expect(next.players[0].properties.find((s) => s.color === 'red')?.cards[0].id).toBe(red.id);
+    expect(next.players[0].bank.some((c) => c.id === red.id)).toBe(false);
+  });
+
+  it('moves a wildcard between legal sets without using a play', () => {
+    const game = gameWith([{}]);
+    const wild = wildcard(['red', 'yellow']);
+    game.players[0].properties.push({ color: 'red', cards: [wild] });
+    const next = reassignWildcard(game, wild.id, 'yellow');
+    expect(next.players[0].properties.some((s) => s.color === 'red')).toBe(false);
+    expect(next.players[0].properties[0].color).toBe('yellow');
+    expect(next.playsUsed).toBe(0);
+  });
+
+  it('queues a two-color rent demand for every opponent', () => {
+    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }]);
+    game.phase = 'action';
+    game.players.forEach((p) => { p.hand = []; });
+    const card = rent(['red', 'yellow']);
+    game.players[0].hand.push(card);
+    withProperty(game.players[0], 'red', 1);
+    let next = startRent(game, card.id, 'red');
+    next = sendRent(next);
+    expect(next.interaction?.type).toBe('payment');
+    expect(next.queuedInteractions).toHaveLength(1);
+  });
+
+  it('does not offer valueless multicolor wildcards as payment', () => {
+    const game = gameWith([{}]);
+    const wild = wildcard(['brown', 'lightblue', 'pink', 'orange', 'red', 'yellow', 'green', 'darkblue', 'railroad', 'utility']);
+    wild.value = 0;
+    game.players[0].properties.push({ color: 'brown', cards: [wild] });
+    expect(payableCards(game.players[0])).toHaveLength(0);
+  });
+});
+
+describe('steals and Just Say No', () => {
+  it('cancels a Deal Breaker and lets the original actor counter the No', () => {
+    const game = gameWith([{ hand: [action('dealbreaker'), action('justsayno')] }, { hand: [action('justsayno')] }]);
+    withProperty(game.players[1], 'darkblue', 2);
+    let next = playSteal(game, game.players[0].hand[0].id, 'player-1', 'darkblue', game.players[1].properties[0].cards.map((c) => c.id));
+    next = playJustSayNo(next, 'player-1');
+    expect(next.interaction?.noCount).toBe(1);
+    next = playJustSayNo(next, 'player-0');
+    expect(next.interaction?.noCount).toBe(2);
+    next = allowAction(next);
+    expect(completeSets(next.players[0])).toBe(1);
+    expect(next.players[1].properties).toHaveLength(0);
+  });
+
+  it('prevents Sly Deal from taking a complete set', () => {
+    const game = gameWith([{ hand: [action('sly')] }]);
+    withProperty(game.players[1], 'pink', 3);
+    expect(() => playSteal(game, game.players[0].hand[0].id, 'player-1', 'pink', game.players[1].properties[0].cards.map((c) => c.id))).toThrow();
+  });
+
+  it('prevents Forced Deal from taking a property from a complete set', () => {
+    const game = gameWith([{ hand: [action('forced')] }]);
+    withProperty(game.players[0], 'brown', 1);
+    withProperty(game.players[1], 'pink', 3);
+    expect(() => playSteal(game, game.players[0].hand[0].id, 'player-1', 'pink', [game.players[1].properties[0].cards[0].id], game.players[0].properties[0].cards[0].id)).toThrow();
+  });
+
+  it('swaps properties with Forced Deal', () => {
+    const game = gameWith([{ hand: [action('forced')] }]);
+    withProperty(game.players[0], 'red', 1);
+    withProperty(game.players[1], 'yellow', 1);
+    const own = game.players[0].properties[0].cards[0];
+    const theirs = game.players[1].properties[0].cards[0];
+    let next = playSteal(game, game.players[0].hand[0].id, 'player-1', 'yellow', [theirs.id], own.id);
+    next = allowAction(next);
+    expect(next.players[0].properties.find((s) => s.color === 'yellow')?.cards[0].id).toBe(theirs.id);
+    expect(next.players[1].properties.find((s) => s.color === 'red')?.cards[0].id).toBe(own.id);
+  });
+
+  it('queues every birthday payment', () => {
+    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }]);
+    game.phase = 'action';
+    game.players.forEach((p) => { p.hand = []; });
+    game.players[0].hand.push(action('birthday'));
+    const next = playDebtOrBirthday(game, game.players[0].hand[0].id);
+    expect(next.interaction?.type).toBe('payment');
+    expect(next.queuedInteractions).toHaveLength(1);
+  });
+});
+
+describe('computer games', () => {
+  it('completes full games without invalid bot moves', () => {
+    for (let round = 0; round < 6; round++) {
+      let game = createGame([
+        { name: 'A', isBot: true }, { name: 'B', isBot: true }, { name: 'C', isBot: true },
+      ]);
+      let steps = 0;
+      while (!game.winnerId && steps < 6000) {
+        const next = runBotStep(game);
+        expect(next).not.toBeNull();
+        game = next!;
+        steps++;
+      }
+      expect(game.winnerId).toBeTruthy();
+      expect(completeSets(game.players.find((p) => p.id === game.winnerId)!)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
