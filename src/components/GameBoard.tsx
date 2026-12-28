@@ -11,7 +11,7 @@ export function PlayerSeat({ player, index, active }: { player: Player; index: n
         <div><strong>{player.name}</strong><span>{player.isBot ? 'Computer player' : active ? 'Your turn' : 'Waiting'}</span></div>
         {active && <span className="turn-indicator"><Crown size={12} /> TURN</span>}
       </div>
-      <div className="player-stats"><span><Layers3 size={12} /> {player.hand.length} in hand</span><span><Crown size={12} /> {completeSets(player)}/3 sets</span></div>
+      <div className="player-stats"><span className="opponent-kicker">OPPONENT</span><span><Layers3 size={12} /> {player.hand.length} in hand</span><span><Crown size={12} /> {completeSets(player)}/3 sets</span></div>
       <div className="seat-properties">
         {player.properties.length ? player.properties.map((set) => <PropertyGroup key={set.color} color={set.color} cards={set.cards} house={set.house} hotel={set.hotel} compact />) : <EmptyProperties />}
       </div>
@@ -20,12 +20,12 @@ export function PlayerSeat({ player, index, active }: { player: Player; index: n
   );
 }
 
-export function PlayerTable({ player, index, onWildcardSelect }: { player: Player; index: number; onWildcardSelect?: (card: Card) => void }) {
+export function PlayerTable({ player, index, onWildcardSelect, ownedByViewer = true }: { player: Player; index: number; onWildcardSelect?: (card: Card) => void; ownedByViewer?: boolean }) {
   return (
     <section className="player-table">
       <div className="player-table-heading">
         <Avatar name={player.name} index={index} active />
-        <div><span className="eyebrow">CURRENT TABLE</span><h2>{player.name}’s empire</h2></div>
+        <div><span className="eyebrow">{ownedByViewer ? 'YOUR PROPERTIES' : 'CURRENT PLAYER · PROPERTIES'}</span><h2>{player.name}’s empire</h2></div>
         <div className="set-score"><strong>{completeSets(player)}</strong><span>/ 3<br />sets</span></div>
       </div>
       {player.properties.some((set) => set.cards.some((card) => card.colors.length > 1)) && <p className="wildcard-hint">Tip: select a W card to move it between sets this turn.</p>}
@@ -44,7 +44,7 @@ export function CenterPile({ game }: { game: GameState }) {
   return (
     <div className="center-pile">
       <div className="pile-column"><span>DRAW</span><CardBack deck count={game.deck.length} /></div>
-      <div className="pile-column"><span>DISCARD</span>{topDiscard ? <CardView card={topDiscard} small /> : <div className="discard-placeholder">Empty</div>}</div>
+      <div className="pile-column"><span>DISCARD</span>{topDiscard ? <CardView card={topDiscard} small className="discard-arrive" /> : <div className="discard-placeholder">Empty</div>}</div>
     </div>
   );
 }

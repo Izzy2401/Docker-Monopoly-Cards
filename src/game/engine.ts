@@ -129,6 +129,7 @@ function addPropertyToPlayer(p: GameState['players'][number], original: Card, pr
 }
 
 function consumePlay(state: GameState) {
+  if (state.playsUsed >= 3) throw new GameError('You cannot use more than three plays in one turn.');
   state.playsUsed++;
 }
 
