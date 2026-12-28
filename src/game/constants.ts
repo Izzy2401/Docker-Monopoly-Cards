@@ -61,7 +61,7 @@ export function createDeck(): Card[] {
     for (let i = 0; i < count; i++) add('property', PROPERTIES[color].name, PROPERTIES[color].value, [color]);
   }
   for (const [colors, count] of wildcards) {
-    const name = colors.length === COLOR_ORDER.length ? 'Multicolor Wild' : colors.map((c) => PROPERTIES[c].short).join(' / ');
+    const name = colors.length === COLOR_ORDER.length ? 'Multicolor Wild' : colors.map((c) => PROPERTIES[c].name).join(' / ');
     const value = colors.length === COLOR_ORDER.length ? 0 : Math.max(...colors.map((c) => PROPERTIES[c].value));
     for (let i = 0; i < count; i++) add('property', name, value, colors);
   }
@@ -69,7 +69,7 @@ export function createDeck(): Card[] {
     for (let i = 0; i < count; i++) add('money', `$${value}M`, value);
   }
   for (const [colors, count] of rents) {
-    const name = colors.length === COLOR_ORDER.length ? 'Any Rent' : colors.map((c) => PROPERTIES[c].short).join(' / ');
+    const name = colors.length === COLOR_ORDER.length ? 'Any Rent' : colors.map((c) => PROPERTIES[c].name).join(' / ');
     for (let i = 0; i < count; i++) add('rent', `${name} Rent`, 0, colors);
   }
   for (const [action, count] of actionCounts) {

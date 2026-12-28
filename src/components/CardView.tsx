@@ -1,7 +1,7 @@
-import { Banknote, Building2, CalendarDays, CircleDollarSign, Copy, Crown, HandCoins, Hotel, Layers3, OctagonX, ReceiptText, Repeat2, Shield, Sparkles, Swords, Ticket, UsersRound } from 'lucide-react';
+import { Banknote, Building2, CalendarDays, Castle, CircleDollarSign, Copy, Crown, HandCoins, Home, Hotel, Landmark, OctagonX, ReceiptText, Repeat2, Shield, Sparkles, Store, Sun, Swords, Ticket, TrainFront, TreePine, UsersRound, Waves, Zap } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ACTION_INFO, PROPERTIES } from '../game/constants';
-import type { ActionName, Card } from '../game/types';
+import type { ActionName, Card, PropertyColor } from '../game/types';
 
 const actionIcons: Record<ActionName, ReactNode> = {
   dealbreaker: <Swords size={30} />, sly: <Sparkles size={30} />, forced: <Repeat2 size={30} />,
@@ -9,6 +9,37 @@ const actionIcons: Record<ActionName, ReactNode> = {
   double: <Copy size={30} />, house: <Building2 size={30} />, hotel: <Hotel size={30} />,
   justsayno: <OctagonX size={30} />,
 };
+
+const propertyIconComponents: Record<PropertyColor, typeof Home> = {
+  brown: Home,
+  lightblue: Waves,
+  pink: Store,
+  orange: Sun,
+  red: Building2,
+  yellow: Castle,
+  green: TreePine,
+  darkblue: Landmark,
+  railroad: TrainFront,
+  utility: Zap,
+};
+
+function PropertyIcon({ color, size }: { color: PropertyColor; size: number }) {
+  const Icon = propertyIconComponents[color];
+  return <Icon size={size} strokeWidth={1.5} />;
+}
+
+function propertyTitle(card: Card, small: boolean) {
+  if (card.colors.length > 2) return small ? 'Wildcard' : 'Any color';
+  if (card.colors.length === 2) return small ? 'Wildcard' : card.colors.map((color) => PROPERTIES[color].name).join(' / ');
+  return PROPERTIES[card.colors[0]].name;
+}
+
+function propertyCaption(card: Card) {
+  if (card.colors.length === 10) return 'Wild property · any set';
+  if (card.colors.length === 2) return 'Two-color wild · choose a set';
+  const info = PROPERTIES[card.colors[0]];
+  return `${info.size}-card set · $${info.value}M`;
+}
 
 export function CardView({ card, selected, small, onClick, disabled, className = '', style }: {
   card: Card;
@@ -19,7 +50,13 @@ export function CardView({ card, selected, small, onClick, disabled, className =
   className?: string;
   style?: React.CSSProperties;
 }) {
-  const classes = `game-card ${card.kind} ${small ? 'card-small' : ''} ${selected ? 'card-selected' : ''} ${disabled ? 'card-disabled' : ''} ${className}`;
+  const isWild = card.kind === 'property' && card.colors.length > 1;
+  const propertyInfo = PROPERTIES[card.colors[0] ?? 'brown'];
+  const classes = `game-card ${card.kind} ${small ? 'card-small' : ''} ${isWild ? 'property-wild' : ''} ${selected ? 'card-selected' : ''} ${disabled ? 'card-disabled' : ''} ${className}`;
+  const propertyStyle = card.kind === 'property' ? {
+    '--property': propertyInfo.color,
+    '--property-tint': `${propertyInfo.color}18`,
+  } as React.CSSProperties : {};
   const content = (
     <>
       {card.kind === 'property' && card.colors.map((color, index) => (
@@ -29,31 +66,35 @@ export function CardView({ card, selected, small, onClick, disabled, className =
       <div className="card-body">
         {card.kind === 'property' && (
           <>
-            <div className="property-symbol" style={{ borderColor: PROPERTIES[card.colors[0]].dark }}>
-              <Layers3 size={small ? 15 : 23} strokeWidth={1.5} />
+            <div className={`property-symbol ${isWild ? 'property-symbol-wild' : ''}`} style={isWild ? undefined : { borderColor: propertyInfo.dark, color: propertyInfo.dark, background: `${propertyInfo.color}22` }}>
+              {isWild ? <Sparkles size={small ? 17 : 26} strokeWidth={1.5} /> : <PropertyIcon color={card.colors[0]} size={small ? 17 : 26} />}
             </div>
-            <strong>{card.colors.length > 2 ? 'WILD' : card.colors.length === 2 ? card.colors.map((c) => PROPERTIES[c].short).join(' / ') : PROPERTIES[card.colors[0]].short}</strong>
-            <span className="card-caption">{card.colors.length > 1 ? 'Property wild' : 'Property'}</span>
-            {!small && <div className="rent-ladder">{PROPERTIES[card.colors[0]].rent.map((rent) => <span key={rent}>${rent}</span>)}</div>}
+            <strong className="property-name">{propertyTitle(card, Boolean(small))}</strong>
+            <span className="card-caption">{propertyCaption(card)}</span>
+            {!small && <div className="rent-ladder" aria-label={`Rent by set: ${propertyInfo.rent.join(', ')} million`}>
+              <span className="rent-ladder-label">RENT</span>
+              {propertyInfo.rent.map((rent, index) => <span className="rent-step" key={`${rent}-${index}`}><b>${rent}M</b><small>{index + 1}{index === propertyInfo.rent.length - 1 ? ' card' : ' cards'}</small></span>)}
+            </div>}
           </>
         )}
         {card.kind === 'money' && (
           <><CircleDollarSign size={small ? 17 : 24} strokeWidth={1.4} /><strong className="money-value">${card.value}</strong><span className="card-caption">Bank card</span></>
         )}
         {card.kind === 'rent' && (
-          <><ReceiptText size={small ? 17 : 24} strokeWidth={1.5} /><strong className="rent-title">RENT</strong><span className="card-caption">{card.colors.length === 10 ? 'Any property' : card.colors.map((c) => PROPERTIES[c].short).join(' / ')}</span>{!small && <div className="rent-dots">{card.colors.map((c) => <i key={c} style={{ background: PROPERTIES[c].color }} />)}</div>}</>
+          <><ReceiptText size={small ? 17 : 24} strokeWidth={1.5} /><strong className="rent-title">RENT</strong><span className="card-caption rent-color-names">{card.colors.length === 10 ? 'Any property' : card.colors.map((c) => PROPERTIES[c].name).join(' / ')}</span>{!small && <div className="rent-dots">{card.colors.map((c) => <i key={c} style={{ background: PROPERTIES[c].color }} />)}</div>}</>
         )}
         {card.kind === 'action' && (
           <><span className="action-icon">{card.action ? actionIcons[card.action] : <Sparkles size={25} />}</span><strong>{ACTION_INFO[card.action!].name}</strong><span className="card-caption">Action · bankable</span></>
         )}
       </div>
-      {!small && <div className="card-footer">{card.kind === 'property' ? 'BUILD YOUR EMPIRE' : card.kind === 'money' ? 'DEAL HOUSE' : card.kind === 'rent' ? 'TIME TO COLLECT' : ACTION_INFO[card.action!].short + ' ACTION'}</div>}
+      {!small && <div className="card-footer">{card.kind === 'property' ? 'BUILD YOUR EMPIRE' : card.kind === 'money' ? 'DEAL HOUSE' : card.kind === 'rent' ? 'TIME TO COLLECT' : 'ACTION CARD'}</div>}
     </>
   );
+  const rootStyle = { ...propertyStyle, ...(style ?? {}) };
   if (onClick) {
-    return <button type="button" className={classes} onClick={onClick} disabled={disabled} style={style} aria-pressed={selected} aria-label={`${card.name}, $${card.value} million`}>{content}</button>;
+    return <button type="button" className={classes} onClick={onClick} disabled={disabled} style={rootStyle} aria-pressed={selected} aria-label={`${card.name}, $${card.value} million`}>{content}</button>;
   }
-  return <div className={classes} style={style} aria-label={`${card.name}, $${card.value} million`}>{content}</div>;
+  return <div className={classes} style={rootStyle} aria-label={`${card.name}, $${card.value} million`}>{content}</div>;
 }
 
 export function PropertyGroup({ color, cards, house, hotel, compact = false, onCardClick }: { color: keyof typeof PROPERTIES; cards: Card[]; house?: Card; hotel?: Card; compact?: boolean; onCardClick?: (card: Card) => void }) {
@@ -64,11 +105,15 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
       <div className="property-group-title"><i style={{ background: info.color }} /><span>{info.name}</span><b>{cards.length}/{info.size}</b></div>
       <div className="property-mini-fan">
         {cards.map((card, index) => {
-          const mini = <>{card.colors.length > 1 ? 'W' : info.short}<span>{card.value > 0 ? `$${card.value}` : '—'}</span></>;
+          const mini = <>
+            <span className="property-mini-icon">{card.colors.length > 1 ? <Sparkles size={compact ? 11 : 14} /> : <PropertyIcon color={color} size={compact ? 11 : 14} />}</span>
+            <span className="property-mini-name">{card.colors.length > 1 ? 'WILD' : info.name}</span>
+            <span className="property-mini-value">{card.value > 0 ? `$${card.value}` : '—'}</span>
+          </>;
           const style = { '--i': index, '--property': info.color } as React.CSSProperties;
           return onCardClick && card.colors.length > 1
-            ? <button className="property-mini property-mini-wild" key={card.id} style={style} onClick={() => onCardClick(card)} aria-label={`Move ${card.name}`}>{mini}</button>
-            : <div className="property-mini" key={card.id} style={style}>{mini}</div>;
+            ? <button className="property-mini property-mini-wild" key={card.id} style={style} onClick={() => onCardClick(card)} aria-label={`Move ${card.name}`} title={card.name}>{mini}</button>
+            : <div className="property-mini" key={card.id} style={style} title={card.name}>{mini}</div>;
         })}
         {house && <span className="improvement"><Building2 size={10} /> H</span>}
         {hotel && <span className="improvement"><Hotel size={10} /> HT</span>}
