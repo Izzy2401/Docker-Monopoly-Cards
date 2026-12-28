@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleHelp, Globe, Hand, Lock, RotateCcw, ShieldCheck, Smartphone, Sparkles, Swords, Trophy, Users, X } from 'lucide-react';
+import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleHelp, Focus, Globe, Hand, LayoutGrid, Lock, RotateCcw, ShieldCheck, Smartphone, Sparkles, Swords, Trophy, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionDialog, RentDialog, WildcardDialog } from './components/ActionDialog';
 import { CardBack, CardView } from './components/CardView';
@@ -97,6 +97,9 @@ export default function App() {
   const [handoff, setHandoff] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [actionNotice, setActionNotice] = useState('');
+  const [tableLayout, setTableLayout] = useState<'arena' | 'focus'>(() => localStorage.getItem('deal-house-layout') === 'focus' ? 'focus' : 'arena');
+  const [activityOpen, setActivityOpen] = useState(() => window.innerWidth > 1050);
 
   const viewPlayer = game ? onlineMode && online.playerId ? game.players.find((player) => player.id === online.playerId) : game.players[game.currentPlayer] : undefined;
   const humanCount = localGame?.players.filter((p) => !p.isBot).length ?? 0;
@@ -113,12 +116,19 @@ export default function App() {
   useEffect(() => {
     if (!game?.lastEvent || lastSound.current === game.lastEvent) return;
     lastSound.current = game.lastEvent;
+    setActionNotice(game.lastEvent);
     if (game.winnerId) sounds.play('win');
     else if (/paid|charges|collects|banked/i.test(game.lastEvent)) sounds.play('coin');
     else if (/Just Say No/i.test(game.lastEvent)) sounds.play('error');
     else if (/turn begins|draw two|draw five/i.test(game.lastEvent)) sounds.play('turn');
     else sounds.play('card');
   }, [game?.lastEvent, game?.winnerId]);
+
+  useEffect(() => {
+    if (!actionNotice) return;
+    const timer = window.setTimeout(() => setActionNotice(''), 4500);
+    return () => window.clearTimeout(timer);
+  }, [actionNotice]);
 
   useEffect(() => {
     if (!toast) return;
@@ -151,7 +161,7 @@ export default function App() {
           return { ...previous, lastEvent: 'The computer could not complete that move. Please start a new round.' };
         }
       });
-    }, 900);
+    }, 1500);
     return () => window.clearTimeout(timer);
   }, [localGame, handoff, onlineMode]);
 
@@ -191,6 +201,13 @@ export default function App() {
     }
   };
 
+  const chooseLayout = (layout: 'arena' | 'focus') => {
+    setTableLayout(layout);
+    setActivityOpen(layout === 'arena' && window.innerWidth > 1050);
+    localStorage.setItem('deal-house-layout', layout);
+    sounds.play('click');
+  };
+
   const restart = () => {
     if (!window.confirm('Leave this table and return to the game setup?')) return;
     if (onlineMode) {
@@ -220,21 +237,22 @@ export default function App() {
   const phaseText = game.phase === 'draw' ? 'Draw two cards' : game.phase === 'discard' ? 'Discard to seven' : game.phase === 'action' ? 'Make your plays' : 'Game complete';
 
   return (
-    <div className="game-screen">
+    <div className={`game-screen layout-${tableLayout} ${activityOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
       <header className="game-header">
         <button className="brand brand-button" onClick={restart} aria-label="Return to setup"><span className="brand-mark"><Swords size={19} /></span><span>DEAL <b>HOUSE</b></span></button>
         <div className="game-round"><span>ROUND {game.turn}</span><i /><strong>{turnPlayer.name}</strong><span>{phaseText}</span>{onlineMode && online.room && <span className="online-room-chip"><Lock size={11} /> {online.room.code}</span>}</div>
-        <div className="header-actions"><SoundButton dark />{onlineMode && online.room && online.room.hostId === online.playerId && <button className="icon-text-button" onClick={() => online.setPrivacy(!online.room?.isPrivate)}>{online.room.isPrivate ? <Lock size={16} /> : <Globe size={16} />}<span>{online.room.isPrivate ? 'Private' : 'Public'}</span></button>}<button className="icon-text-button" onClick={() => setRulesOpen(true)}><BookOpen size={17} /><span>Rules</span></button><button className="icon-text-button" onClick={restart} aria-label="New game"><RotateCcw size={17} /><span>New game</span></button></div>
+        <div className="header-actions"><div className="layout-switch" role="group" aria-label="Table layout"><button className={tableLayout === 'arena' ? 'layout-active' : ''} aria-pressed={tableLayout === 'arena'} onClick={() => chooseLayout('arena')} title="Arena layout"><LayoutGrid size={15} /><span>Arena</span></button><button className={tableLayout === 'focus' ? 'layout-active' : ''} aria-pressed={tableLayout === 'focus'} onClick={() => chooseLayout('focus')} title="Focus layout"><Focus size={15} /><span>Focus</span></button></div><button className={`icon-text-button ${activityOpen ? 'layout-active' : ''}`} aria-pressed={activityOpen} onClick={() => setActivityOpen((open) => !open)}><Activity size={16} /><span>Activity</span></button><SoundButton dark />{onlineMode && online.room && online.room.hostId === online.playerId && <button className="icon-text-button" onClick={() => online.setPrivacy(!online.room?.isPrivate)}>{online.room.isPrivate ? <Lock size={16} /> : <Globe size={16} />}<span>{online.room.isPrivate ? 'Private' : 'Public'}</span></button>}<button className="icon-text-button" onClick={() => setRulesOpen(true)}><BookOpen size={17} /><span>Rules</span></button><button className="icon-text-button" onClick={restart} aria-label="New game"><RotateCcw size={17} /><span>New game</span></button></div>
       </header>
+      {actionNotice && !game.winnerId && <div className="action-notice" role="status" aria-live="polite" aria-atomic="true" key={game.lastEvent}><span>{actionNotice}</span></div>}
 
       <main className="game-layout">
         <div className="table-column">
           <div className="opponents-grid">{opponents.map((opponent) => <PlayerSeat key={opponent.id} player={opponent} index={game.players.indexOf(opponent)} active={opponent.id === turnPlayer.id} />)}</div>
-          <div className="table-center-row"><PlayerTable player={player} index={game.players.indexOf(player)} onWildcardSelect={handRevealed && isMyTurn && game.phase === 'action' && !game.interaction ? (card) => setWildcardId(card.id) : undefined} /><CenterPile game={game} /></div>
+          <div className="table-center-row"><PlayerTable player={player} index={game.players.indexOf(player)} ownedByViewer={onlineMode || !player.isBot} onWildcardSelect={handRevealed && isMyTurn && game.phase === 'action' && !game.interaction ? (card) => setWildcardId(card.id) : undefined} /><CenterPile game={game} /></div>
         </div>
         <aside className="game-sidebar">
           <section className="turn-panel">
-            <div className="turn-panel-top"><span className="eyebrow">TURN {game.turn}</span><span className={`turn-phase phase-${game.phase}`}>{game.phase === 'draw' ? 'DRAW' : game.phase === 'discard' ? 'DISCARD' : game.phase === 'action' ? 'PLAY' : 'FINAL'}</span></div>
+            <div className="turn-panel-top"><span className="eyebrow">ROUND {game.turn}</span><span className={`turn-phase phase-${game.phase}`}>{game.phase === 'draw' ? 'DRAW' : game.phase === 'discard' ? 'DISCARD' : game.phase === 'action' ? 'PLAY' : 'FINAL'}</span></div>
             <h2>{game.interaction ? 'Hold that thought…' : onlineMode && !isMyTurn ? `${turnPlayer.name} is thinking` : game.phase === 'draw' ? `${player.name}, take ${player.hand.length === 0 ? 'five' : 'two'}` : game.phase === 'discard' ? 'Trim your hand' : player.isBot ? `${player.name} is thinking` : 'Your next move'}</h2>
             <p>{game.lastEvent}</p>
             <div className="play-pips"><span>PLAYS</span>{[0, 1, 2].map((index) => <i key={index} className={index < game.playsUsed ? 'play-used' : ''} />)}<b>{3 - game.playsUsed} left</b></div>
@@ -246,7 +264,7 @@ export default function App() {
       </main>
 
       <section className={`hand-dock ${player.isBot ? 'bot-hand-dock' : ''}`}>
-        <div className="hand-dock-heading"><div><span className="eyebrow">{player.isBot ? 'OPPONENT HAND' : 'YOUR HAND'}</span><strong>{player.hand.length} cards</strong></div>{!player.isBot && <span className="hand-hint">{game.phase === 'discard' ? 'Select cards to discard' : 'Select a card to see what you can do'}</span>}</div>
+        <div className="hand-dock-heading"><div><span className="eyebrow">{player.isBot ? 'OPPONENT HAND' : isMyTurn ? 'YOUR HAND · YOUR TURN' : 'YOUR HAND'}</span><strong>{player.hand.length} cards</strong></div>{!player.isBot && <span className="hand-hint">{game.phase === 'discard' ? 'Select cards to discard' : 'Select a card to see what you can do'}</span>}</div>
         <div className="hand-cards">
           {player.isBot ? player.hand.map((card) => <CardBack key={card.id} />) : handRevealed ? player.hand.map((card, index) => <CardView key={card.id} card={card} className="hand-card-deal" style={{ '--card-index': index } as React.CSSProperties} selected={selectedCardId === card.id} disabled={!canPlay && game.phase !== 'discard'} onClick={() => { if (game.phase === 'discard') act({ type: 'discard', cardId: card.id }); else if (canPlay) setSelectedCardId(selectedCardId === card.id ? null : card.id); }} />) : <div className="hand-covered"><CardBack /><CardBack /><CardBack /><span>Hand hidden for the next player</span></div>}
         </div>
