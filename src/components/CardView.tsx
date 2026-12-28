@@ -22,8 +22,8 @@ export function CardView({ card, selected, small, onClick, disabled, className =
   const classes = `game-card ${card.kind} ${small ? 'card-small' : ''} ${selected ? 'card-selected' : ''} ${disabled ? 'card-disabled' : ''} ${className}`;
   const content = (
     <>
-      {card.kind === 'property' && card.colors.map((color) => (
-        <span className="property-band" key={color} style={{ background: PROPERTIES[color].color }} />
+      {card.kind === 'property' && card.colors.map((color, index) => (
+        <span className="property-band" key={color} style={{ background: PROPERTIES[color].color, '--band-index': index } as React.CSSProperties} />
       ))}
       {card.kind !== 'rent' && <div className="card-corner">{card.value > 0 ? `${card.value}M` : '—'}</div>}
       <div className="card-body">
