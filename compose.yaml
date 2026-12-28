@@ -1,0 +1,10 @@
+services:
+  game:
+    build: .
+    container_name: deal-house
+    environment:
+      PORT: 3002
+      NODE_ENV: production
+    ports:
+      - "${HOST_PORT:-3002}:3002"
+    restart: unless-stopped

@@ -1,0 +1,69 @@
+import { Check, HandCoins, OctagonX, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { PROPERTIES } from '../game/constants';
+import { cardValue, interactionRespondent, payableCards, suggestedPayment } from '../game/engine';
+import type { GameCommand } from '../game/commands';
+import type { GameState } from '../game/types';
+import { CardView } from './CardView';
+
+type ActionRunner = (command: GameCommand) => boolean;
+
+export function InteractionDialog({ game, onAction, onlineViewerId }: { game: GameState; onAction: ActionRunner; onlineViewerId?: string }) {
+  const interaction = game.interaction!;
+  const respondentId = interactionRespondent(game)!;
+  const respondent = game.players.find((p) => p.id === respondentId)!;
+  const respondentIsHuman = !respondent.isBot && (!onlineViewerId || respondent.id === onlineViewerId);
+  const hasNo = respondent.hand.some((c) => c.action === 'justsayno');
+  const blocked = interaction.noCount % 2 === 1;
+  const debtor = interaction.type === 'payment' ? game.players.find((p) => p.id === interaction.debtorId)! : undefined;
+  const amount = interaction.type === 'payment' ? interaction.amount : 0;
+  const [selected, setSelected] = useState<string[]>(() => debtor ? suggestedPayment(debtor, amount) : []);
+  useEffect(() => {
+    setSelected(debtor ? suggestedPayment(debtor, amount) : []);
+  }, [debtor?.id, amount, interaction.description]);
+  const available = debtor ? payableCards(debtor) : [];
+  const selectedTotal = available.filter((card) => selected.includes(card.id)).reduce((sum, card) => sum + cardValue(card), 0);
+  const availableTotal = available.reduce((sum, card) => sum + cardValue(card), 0);
+  const enough = selectedTotal >= Math.min(amount, availableTotal);
+  const actor = game.players.find((p) => p.id === (interaction.type === 'payment' ? interaction.creditorId : interaction.actorId))!;
+  const target = game.players.find((p) => p.id === (interaction.type === 'payment' ? interaction.debtorId : interaction.targetId))!;
+  const canPay = interaction.type === 'payment' && !blocked && !debtor?.isBot && (!onlineViewerId || debtor?.id === onlineViewerId);
+  const canAccept = interaction.type === 'takeProperty' && !blocked && !target.isBot && (!onlineViewerId || target.id === onlineViewerId);
+
+  return (
+    <div className="modal-backdrop interaction-backdrop">
+      <section className="interaction-dialog" role="dialog" aria-modal="true" aria-label="Table action">
+        <span className="eyebrow">{blocked ? 'ACTION BLOCKED' : interaction.type === 'payment' ? 'PAYMENT DEMAND' : 'PROPERTY ACTION'}</span>
+        {interaction.type === 'payment' ? <div className="payment-icon"><HandCoins size={28} /></div> : <div className="payment-icon"><ShieldCheck size={28} /></div>}
+        <h2>{interaction.description}</h2>
+        {interaction.type === 'payment' && <div className="demand-amount">${interaction.amount}<span>M</span></div>}
+        {interaction.type === 'takeProperty' && <p className="action-help">{interaction.cardIds.length} {PROPERTIES[interaction.color].name} propert{interaction.cardIds.length === 1 ? 'y' : 'ies'}{interaction.exchangeCardId ? ' will be exchanged for one of yours' : ''}.</p>}
+
+        {respondentIsHuman ? (
+          <div className={`response-panel ${blocked ? 'response-blocked' : ''}`}>
+            <span>{blocked ? `${actor.name} blocked this action. ${respondent.name}, do you have another Just Say No?` : `${respondent.name}, do you want to respond?`}</span>
+            <div className="response-actions">
+              {hasNo && <button className="secondary-button no-button" onClick={() => onAction({ type: 'just_say_no' })}><OctagonX size={17} /> Just Say No</button>}
+              {canAccept && <button className="secondary-button" onClick={() => onAction({ type: 'allow' })}>Allow action</button>}
+              {blocked && <button className="secondary-button" onClick={() => onAction({ type: 'allow' })}>Let it be cancelled</button>}
+              {!hasNo && !canPay && !canAccept && !blocked && <span className="muted-note">No Just Say No in hand.</span>}
+            </div>
+          </div>
+        ) : <div className="bot-thinking"><span className="thinking-dots"><i /><i /><i /></span>{respondent.name} is considering a response…</div>}
+
+        {canPay && available.length > 0 && (
+          <div className="payment-selector">
+            <div className="payment-selector-heading"><span>Choose cards from {debtor!.name}’s table</span><strong>${selectedTotal}M / ${interaction.amount}M</strong></div>
+            <div className="payment-card-grid">
+              {available.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />} ${card.value}M</span></button>)}
+            </div>
+            <button className="primary-button full-button" disabled={!enough} onClick={() => onAction({ type: 'pay', cardIds: selected })}><HandCoins size={18} /> Pay ${selectedTotal}M</button>
+            {availableTotal < interaction.amount && <p className="muted-note">You’ll pay everything available; no further debt remains.</p>}
+          </div>
+        )}
+        {canPay && available.length === 0 && <button className="primary-button full-button" onClick={() => onAction({ type: 'allow' })}>No cards to pay</button>}
+        {!respondentIsHuman && interaction.type === 'payment' && debtor?.isBot && <div className="bot-thinking"><span className="thinking-dots"><i /><i /><i /></span>{debtor.name} is choosing payment cards…</div>}
+      </section>
+    </div>
+  );
+}
