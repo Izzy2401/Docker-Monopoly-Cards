@@ -129,6 +129,22 @@ describe('properties and rent', () => {
     expect(rentAmount(completed.players[0].properties[0])).toBe(14);
   });
 
+  it('caps rent at the highest tier when a set holds more cards than the color has properties', () => {
+    const game = gameWith([{ hand: [rent(['lightblue']), action('double')] }]);
+    withProperty(game.players[0], 'lightblue', 3);
+    game.players[0].properties[0].cards.push(wildcard(['lightblue']));
+    expect(game.players[0].properties[0].cards).toHaveLength(4);
+    expect(rentAmount(game.players[0].properties[0])).toBe(3);
+    let next = startRent(game, game.players[0].hand[0].id, 'lightblue', 'player-1');
+    next = toggleRentDouble(next);
+    next = sendRent(next);
+    const interaction = next.interaction;
+    if (!interaction || interaction.type !== 'payment') throw new Error('expected a payment interaction');
+    expect(interaction.amount).toBe(6);
+    expect(Number.isNaN(interaction.amount)).toBe(false);
+    expect(interaction.description).toContain('$6M');
+  });
+
   it('suggests an exact payment before overpaying with smaller cards', () => {
     const game = gameWith([{ bank: [money(1), money(2)] }]);
     const ids = suggestedPayment(game.players[0], 2);

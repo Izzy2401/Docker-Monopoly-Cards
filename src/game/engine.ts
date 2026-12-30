@@ -199,7 +199,13 @@ export function playImprovement(state: GameState, cardId: string, color: Propert
 }
 
 export function rentAmount(set: GameState['players'][number]['properties'][number]): number {
-  return PROPERTIES[set.color].rent[Math.max(0, set.cards.length - 1)] + (set.house ? 3 : 0) + (set.hotel ? 4 : 0);
+  const table = PROPERTIES[set.color]?.rent ?? [];
+  // A wildcard can be placed on an already-complete set, so a set may hold more
+  // cards than the color has properties. The printed rent chart tops out at its
+  // final tier; clamp the lookup instead of reading past the end (which produced
+  // `$NaNM` demands that nobody could pay).
+  const tier = Math.min(table.length - 1, Math.max(0, set.cards.length - 1));
+  return (table[tier] ?? 0) + (set.house ? 3 : 0) + (set.hotel ? 4 : 0);
 }
 
 export function startRent(state: GameState, cardId: string, color: PropertyColor, targetId?: string): GameState {

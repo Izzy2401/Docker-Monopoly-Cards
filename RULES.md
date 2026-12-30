@@ -37,6 +37,7 @@ Deal House therefore uses **three Forced Deals and two Hotels**, together with t
 - Rent and Double the Rent each consume a play.
 - Multicolor property wildcards have no payment value and cannot be used to pay.
 - A set that stops being complete discards its House and Hotel.
+- A set holding more cards than its color has properties (possible when a wildcard joins a complete set) charges the highest tier on that color's rent chart.
 
 ## “Chance cards” and running out
 
