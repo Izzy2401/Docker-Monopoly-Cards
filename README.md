@@ -95,6 +95,9 @@ There is no separate Chance deck. When the draw pile is exhausted, the discard p
 - Original CSS card faces with bundled fonts—no external image or audio requests
 - Desktop table, tablet layout, and touch-friendly phone layout with scrolling opponents and hand
 - Responsive card scaling based on viewport width and height, with larger hand cards, property tiles, and draw/discard previews on 1080p, 1440p, and 4K displays
+- Global UI readability scale with larger body text, labels, buttons, player information, activity entries, and dialog copy
+- Property cards use full names, distinct icons, color bands, and labeled rent ladders; wildcards have a dedicated visual treatment
+- Payment suggestions choose an exact or minimally sufficient table-card combination instead of greedily overpaying
 - **Arena** and **Focus** table layouts, a toggleable Activity panel, and a saved layout preference
 - Slower deal-in, property, discard, and dialog animations; bot turns pause for 1.5 seconds so moves are easier to follow
 - 4.5-second action announcements with active-turn highlights and victory confetti

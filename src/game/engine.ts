@@ -437,26 +437,49 @@ export function cardValue(card: Card) {
   return card.value;
 }
 
+type PaymentSelection = { ids: string[]; propertyCount: number };
+
+function betterPaymentSelection(candidate: PaymentSelection, incumbent: PaymentSelection) {
+  // Keep property cards on the table when two selections have the same value.
+  if (candidate.propertyCount !== incumbent.propertyCount) return candidate.propertyCount < incumbent.propertyCount;
+  return candidate.ids.length < incumbent.ids.length;
+}
+
+function paymentSelection(cards: Card[], target: number, bankIds: Set<string>): string[] {
+  const total = cards.reduce((sum, card) => sum + cardValue(card), 0);
+  const states: Array<PaymentSelection | undefined> = Array.from({ length: total + 1 }, () => undefined);
+  states[0] = { ids: [], propertyCount: 0 };
+
+  // Table values are small integers, so a bounded subset-sum search is exact and cheap.
+  // Unlike a greedy ascending sort, this can discover a single exact $2M card.
+  for (const card of cards) {
+    for (let sum = total - cardValue(card); sum >= 0; sum--) {
+      const previous = states[sum];
+      if (!previous) continue;
+      const nextSum = sum + cardValue(card);
+      const candidate: PaymentSelection = {
+        ids: [...previous.ids, card.id],
+        propertyCount: previous.propertyCount + (bankIds.has(card.id) ? 0 : 1),
+      };
+      const incumbent = states[nextSum];
+      if (!incumbent || betterPaymentSelection(candidate, incumbent)) states[nextSum] = candidate;
+    }
+  }
+
+  // The first sufficient sum is the least overpayment; exact payment wins immediately.
+  for (let sum = target; sum <= total; sum++) {
+    const selected = states[sum];
+    if (selected) return selected.ids;
+  }
+  return cards.map((card) => card.id);
+}
+
 export function suggestedPayment(p: GameState['players'][number], amount: number): string[] {
   const available = payableCards(p);
-  let total = available.reduce((sum, card) => sum + cardValue(card), 0);
+  const total = available.reduce((sum, card) => sum + cardValue(card), 0);
   if (total <= amount) return available.map((card) => card.id);
-  const bank = available.filter((card) => p.bank.some((bankCard) => bankCard.id === card.id)).sort((a, b) => a.value - b.value);
-  const selected: string[] = [];
-  let sum = 0;
-  for (const card of bank) {
-    selected.push(card.id);
-    sum += card.value;
-    if (sum >= amount) break;
-  }
-  if (sum >= amount) return selected;
-  const properties = available.filter((card) => !p.bank.some((bankCard) => bankCard.id === card.id)).sort((a, b) => a.value - b.value);
-  for (const card of properties) {
-    selected.push(card.id);
-    sum += card.value;
-    if (sum >= amount) break;
-  }
-  return selected;
+  const bankIds = new Set(p.bank.map((card) => card.id));
+  return paymentSelection(available, Math.min(amount, total), bankIds);
 }
 
 export function payInteraction(state: GameState, selectedIds: string[]): GameState {

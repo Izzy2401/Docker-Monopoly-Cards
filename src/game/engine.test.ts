@@ -129,6 +129,19 @@ describe('properties and rent', () => {
     expect(rentAmount(completed.players[0].properties[0])).toBe(14);
   });
 
+  it('suggests an exact payment before overpaying with smaller cards', () => {
+    const game = gameWith([{ bank: [money(1), money(2)] }]);
+    const ids = suggestedPayment(game.players[0], 2);
+    expect(ids).toHaveLength(1);
+    expect(game.players[0].bank.find((card) => card.id === ids[0])?.value).toBe(2);
+  });
+
+  it('suggests the lowest sufficient combination when there is no exact card', () => {
+    const game = gameWith([{ bank: [money(1), money(3), money(5)] }]);
+    const ids = suggestedPayment(game.players[0], 6);
+    expect(ids.map((id) => game.players[0].bank.find((card) => card.id === id)?.value).sort((a, b) => a! - b!)).toEqual([1, 5]);
+  });
+
   it('moves property used for payment into the creditor property area', () => {
     const game = gameWith([{ hand: [rent(['brown'])] }, {}]);
     withProperty(game.players[0], 'brown', 2);
