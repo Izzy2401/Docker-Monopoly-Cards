@@ -172,7 +172,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .property-mini-wild:hover { box-shadow: 0 0 0 2px var(--coral); }
 .wildcard-hint { margin: -5px 0 8px; color: #8b9182; font-size: 8px; }
 .property-mini-icon { display: grid; place-items: center; line-height: 0; opacity: .95; }
-.property-mini-name { max-width: 100%; font-size: .72em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.1px; }
+.property-mini-name { max-width: 100%; font-size: .72em; line-height: 1.05; white-space: normal; overflow-wrap: anywhere; text-align: center; letter-spacing: -.1px; }
 .property-mini-value { font-size: .9em; margin-top: auto; opacity: .82; }
 .improvement { height: 20px; display: flex; align-items: center; gap: 1px; font-size: 6px; background: #ede2c7; border-radius: 3px; padding: 0 3px; }
 .set-complete { background: #e0e9d7; border-color: #aabd94; }
@@ -381,6 +381,23 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .payment-card-selected { box-shadow: 0 0 0 2px var(--coral); }
 .payment-card-selected > span { color: var(--coral); }
 .payment-card-selected svg { vertical-align: middle; margin-right: 2px; }
+.payment-guidance { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 2px; color: #7b8276; font-size: 11px; line-height: 1.4; text-align: left; }
+.payment-guidance b { color: var(--ink); }
+.payment-guidance .text-button { padding: 0; font-size: 11px; white-space: nowrap; }
+/* Public table information inside the demand dialog. */
+.table-snapshot { border-top: 1px solid #deddd2; border-bottom: 1px solid #deddd2; margin: 12px 0; padding: 10px 0; text-align: left; }
+.table-snapshot > .eyebrow { display: block; margin-bottom: 8px; }
+.snapshot-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.snapshot-player { flex: 0 0 auto; min-width: 150px; max-width: 230px; border: 1px solid #deddd2; border-radius: 9px; background: #fffdf7; padding: 9px 10px; }
+.snapshot-you { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral); }
+.snapshot-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.snapshot-head strong { font-size: 13px; }
+.snapshot-head span { color: #8b9084; font-size: 10px; }
+.snapshot-stats { color: #7b8276; font-size: 10px; margin-top: 2px; }
+.snapshot-sets { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.snapshot-set { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; background: #eef0e6; color: #5d685a; font-size: 9px; padding: 3px 5px; white-space: nowrap; }
+.snapshot-set i { width: 7px; height: 7px; border-radius: 2px; flex: 0 0 auto; }
+.snapshot-empty { color: #a0a59a; font-size: 10px; }
 .rent-dialog { width: min(430px, 100%); }
 .rent-dialog h2 em { color: var(--coral); font-style: normal; }
 .rent-breakdown { display: flex; justify-content: space-between; background: #ece9dc; border-radius: 8px; padding: 12px; margin: 14px 0 8px; font-size: 11px; }
@@ -1157,6 +1174,9 @@ button.game-card:hover:not(:disabled) { transition-duration: .25s; }
 .turn-guide small, .rules-source { font-size: var(--ui-small); }
 .winner-stats span { font-size: var(--ui-small); }
 .winner-dialog .primary-button { min-height: 48px; font-size: var(--ui-body); }
+.payment-guidance, .payment-guidance .text-button { font-size: var(--ui-small); }
+.snapshot-head strong { font-size: var(--ui-small); }
+.snapshot-head span, .snapshot-stats, .snapshot-set, .snapshot-empty { font-size: var(--ui-label); }
 
 /* Lobby, room management, and chat */
 .online-welcome > p, .chat-message > p { font-size: var(--ui-body); }

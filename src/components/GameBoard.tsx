@@ -1,6 +1,7 @@
 import { Crown, Layers3 } from 'lucide-react';
 import { Avatar, BankDisplay, CardBack, CardView, EmptyProperties, PropertyGroup } from './CardView';
 import { bankTotal, completeSets } from '../game/engine';
+import { PROPERTIES } from '../game/constants';
 import type { Card, GameState, Player } from '../game/types';
 
 export function PlayerSeat({ player, index, active }: { player: Player; index: number; active: boolean }) {
@@ -36,6 +37,32 @@ export function PlayerTable({ player, index, onWildcardSelect, ownedByViewer = t
       </div>
       <BankDisplay cards={player.bank} total={bankTotal(player)} />
     </section>
+  );
+}
+
+/** Public table information shown inside the demand dialog so the respondent can decide. */
+export function TableSnapshot({ game, highlightId }: { game: GameState; highlightId?: string }) {
+  return (
+    <div className="table-snapshot">
+      <span className="eyebrow">TABLE SNAPSHOT</span>
+      <div className="snapshot-row">
+        {game.players.map((p) => (
+          <div className={`snapshot-player ${p.id === highlightId ? 'snapshot-you' : ''}`} key={p.id}>
+            <div className="snapshot-head"><strong>{p.name}</strong><span>{p.hand.length} cards</span></div>
+            <div className="snapshot-stats">${bankTotal(p)}M bank · {completeSets(p)}/3 sets</div>
+            <div className="snapshot-sets">
+              {p.properties.length ? p.properties.map((set) => (
+                <span className="snapshot-set" key={set.color}>
+                  <i style={{ background: PROPERTIES[set.color].color }} />
+                  {PROPERTIES[set.color].name} {set.cards.length}/{PROPERTIES[set.color].size}
+                  {set.house ? ' · House' : ''}{set.hotel ? ' · Hotel' : ''}
+                </span>
+              )) : <span className="snapshot-empty">No properties</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

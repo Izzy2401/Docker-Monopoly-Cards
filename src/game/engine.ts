@@ -16,6 +16,16 @@ export function shuffle<T>(items: T[], rng: () => number = Math.random): T[] {
   return result;
 }
 
+/** "You charge" vs "Leo charges" — keeps the demand copy grammatical for the local player. */
+function verbFor(name: string, thirdPerson: string, secondPerson: string): string {
+  return name.trim().toLowerCase() === 'you' ? secondPerson : thirdPerson;
+}
+
+/** "Your" vs "Leo’s" — keeps the cancellation copy grammatical for the local player. */
+export function possessive(name: string): string {
+  return name.trim().toLowerCase() === 'you' ? 'Your' : `${name}’s`;
+}
+
 function log(state: GameState, text: string, tone: 'good' | 'bad' | 'neutral' | 'action' = 'neutral') {
   state.log.push({ id: `event-${state.turn}-${state.log.length}-${state.deck.length}`, text, tone });
   if (state.log.length > 100) state.log.splice(0, state.log.length - 100);
@@ -269,8 +279,8 @@ export function sendRent(state: GameState): GameState {
     : [player(next, proposal.targetId)];
   const interactions: Interaction[] = targets.map((target) => ({
     type: 'payment', creditorId: p.id, debtorId: target.id, amount,
-    source: 'rent', noCount: 0,
-    description: `${p.name} charges $${amount}M ${PROPERTIES[proposal.color].name} rent${extra ? ' (doubled)' : ''}${proposal.targetId === 'all' ? ' to everyone' : ` to ${target.name}`}.`,
+    source: 'rent', color: proposal.color, noCount: 0,
+    description: `${p.name} ${verbFor(p.name, 'charges', 'charge')} $${amount}M ${PROPERTIES[proposal.color].name} rent${extra ? ' (doubled)' : ''}${proposal.targetId === 'all' ? ' to everyone' : ` to ${target.name}`}.`,
   }));
   next.interaction = interactions.shift();
   next.queuedInteractions = interactions;
@@ -294,7 +304,7 @@ export function playDebtOrBirthday(state: GameState, cardId: string, targetId?: 
   const interactions: Interaction[] = targets.map((target) => ({
     type: 'payment', creditorId: p.id, debtorId: target.id,
     amount: card.action === 'debt' ? 3 : 2, source: card.action === 'debt' ? 'debt' : 'birthday', noCount: 0,
-    description: `${p.name} collects $${card.action === 'debt' ? 3 : 2}M from ${target.name} with ${card.name}.`,
+    description: `${p.name} ${verbFor(p.name, 'collects', 'collect')} $${card.action === 'debt' ? 3 : 2}M from ${target.name} with ${card.name}.`,
   }));
   next.interaction = interactions.shift();
   next.queuedInteractions = interactions;
@@ -326,8 +336,8 @@ export function playSteal(state: GameState, cardId: string, targetId: string, co
   next.discard.push(card);
   consumePlay(next);
   const description = card.action === 'forced'
-    ? `${actor.name} forces a property swap with ${target.name}.`
-    : `${actor.name} plays ${card.name} against ${target.name}’s ${PROPERTIES[color].name} set.`;
+    ? `${actor.name} ${verbFor(actor.name, 'forces', 'force')} a property swap with ${target.name}.`
+    : `${actor.name} ${verbFor(actor.name, 'plays', 'play')} ${card.name} against ${target.name}’s ${PROPERTIES[color].name} set.`;
   next.interaction = {
     type: 'takeProperty', actorId: actor.id, targetId: target.id, color, cardIds,
     mode: card.action === 'dealbreaker' ? 'full' : card.action === 'sly' ? 'sly' : 'forced', exchangeCardId, noCount: 0, description,
@@ -343,6 +353,18 @@ export function interactionRespondent(state: GameState): string | undefined {
     : (state.interaction.type === 'payment' ? state.interaction.creditorId : state.interaction.actorId);
 }
 
+/** A short, human-readable name for the action currently on the table. */
+export function interactionLabel(interaction: Interaction, state: GameState): string {
+  const actor = player(state, interaction.type === 'payment' ? interaction.creditorId : interaction.actorId);
+  if (interaction.type === 'payment') {
+    if (interaction.source === 'rent') return `${possessive(actor.name)} ${PROPERTIES[interaction.color ?? 'brown'].name} rent demand of $${interaction.amount}M`;
+    if (interaction.source === 'debt') return `${possessive(actor.name)} Debt Collector demand of $${interaction.amount}M`;
+    return `${possessive(actor.name)} birthday collection of $${interaction.amount}M`;
+  }
+  const what = interaction.mode === 'full' ? 'Deal Breaker' : interaction.mode === 'sly' ? 'Sly Deal' : 'Forced Deal';
+  return `${possessive(actor.name)} ${what} on ${PROPERTIES[interaction.color].name}`;
+}
+
 export function playJustSayNo(state: GameState, playerId: string): GameState {
   const next = clone(state);
   const respondent = interactionRespondent(next);
@@ -350,11 +372,18 @@ export function playJustSayNo(state: GameState, playerId: string): GameState {
   const p = player(next, playerId);
   const card = p.hand.find((c) => c.action === 'justsayno');
   if (!card) throw new GameError('You do not have Just Say No in hand.');
+  const before = next.interaction.noCount;
+  // The previous No was played by whoever had to respond one step earlier.
+  const previousRespondent = interactionRespondent({ ...state, interaction: { ...state.interaction!, noCount: Math.max(0, before - 1) } });
   removeFromHand(p, card.id);
   next.discard.push(card);
   next.interaction.noCount++;
   const other = state.interaction && interactionRespondent({ ...state, interaction: { ...state.interaction, noCount: state.interaction.noCount + 1 } });
-  log(next, `${p.name} played Just Say No. ${other ? player(next, other).name : 'The other player'} may counter.`, 'bad');
+  // A Just Say No played while the action is already blocked cancels the previous No, not the action.
+  const cancelling = before % 2 === 1
+    ? `${possessive(player(next, previousRespondent ?? playerId).name)} Just Say No`
+    : interactionLabel(next.interaction, next);
+  log(next, `${p.name} played Just Say No, cancelling ${cancelling}. ${other ? `${player(next, other).name} may counter.` : 'The action is cancelled.'}`, 'bad');
   return next;
 }
 
@@ -421,7 +450,8 @@ export function allowAction(state: GameState): GameState {
   const interaction = next.interaction;
   if (!interaction) throw new GameError('There is no action to allow.');
   if (interaction.noCount % 2 === 1) {
-    log(next, `${player(next, interaction.type === 'payment' ? interaction.creditorId : interaction.actorId).name} accepted the cancellation.`, 'bad');
+    const actorName = player(next, interaction.type === 'payment' ? interaction.creditorId : interaction.actorId).name;
+    log(next, `${actorName} accepted the cancellation — ${interactionLabel(interaction, next)} is void.`, 'bad');
     next.interaction = undefined;
     if (next.queuedInteractions?.length) next.interaction = next.queuedInteractions.shift();
     return next;

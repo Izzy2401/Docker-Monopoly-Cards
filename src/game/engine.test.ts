@@ -219,6 +219,36 @@ describe('steals and Just Say No', () => {
     expect(next.players[1].properties).toHaveLength(0);
   });
 
+  it('names the cancelled rent demand when a Just Say No is played', () => {
+    const game = gameWith([{ hand: [rent(['brown']), action('justsayno')] }, { hand: [action('justsayno')] }]);
+    withProperty(game.players[0], 'brown', 2);
+    let next = startRent(game, game.players[0].hand[0].id, 'brown', 'player-1');
+    next = sendRent(next);
+    next = playJustSayNo(next, 'player-1');
+    const text = next.log.at(-1)?.text ?? '';
+    expect(text).toContain('cancelling');
+    expect(text).toContain('Brown rent demand of $2M');
+    expect(text).toContain('may counter');
+  });
+
+  it('names the previous Just Say No when a No is countered', () => {
+    const game = gameWith([{ hand: [action('debt'), action('justsayno')] }, { hand: [action('justsayno')] }]);
+    let next = playDebtOrBirthday(game, game.players[0].hand[0].id, 'player-1');
+    next = playJustSayNo(next, 'player-1');
+    next = playJustSayNo(next, 'player-0');
+    expect(next.log.at(-1)?.text).toContain('cancelling Maya’s Just Say No');
+  });
+
+  it('names the voided action when the cancellation is accepted', () => {
+    const game = gameWith([{ hand: [action('debt')] }, { hand: [action('justsayno')] }]);
+    let next = playDebtOrBirthday(game, game.players[0].hand[0].id, 'player-1');
+    next = playJustSayNo(next, 'player-1');
+    next = allowAction(next);
+    const text = next.log.at(-1)?.text ?? '';
+    expect(text).toContain('accepted the cancellation');
+    expect(text).toContain('Debt Collector demand of $3M is void');
+  });
+
   it('prevents Sly Deal from taking a complete set', () => {
     const game = gameWith([{ hand: [action('sly')] }]);
     withProperty(game.players[1], 'pink', 3);

@@ -1,10 +1,11 @@
 import { Check, HandCoins, OctagonX, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PROPERTIES } from '../game/constants';
-import { cardValue, interactionRespondent, payableCards, suggestedPayment } from '../game/engine';
+import { cardValue, interactionLabel, interactionRespondent, payableCards, possessive, suggestedPayment } from '../game/engine';
 import type { GameCommand } from '../game/commands';
 import type { GameState } from '../game/types';
 import { CardView } from './CardView';
+import { TableSnapshot } from './GameBoard';
 
 type ActionRunner = (command: GameCommand) => boolean;
 
@@ -17,7 +18,8 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
   const blocked = interaction.noCount % 2 === 1;
   const debtor = interaction.type === 'payment' ? game.players.find((p) => p.id === interaction.debtorId)! : undefined;
   const amount = interaction.type === 'payment' ? interaction.amount : 0;
-  const [selected, setSelected] = useState<string[]>(() => debtor ? suggestedPayment(debtor, amount) : []);
+  const suggestion = debtor ? suggestedPayment(debtor, amount) : [];
+  const [selected, setSelected] = useState<string[]>(() => suggestion);
   useEffect(() => {
     setSelected(debtor ? suggestedPayment(debtor, amount) : []);
   }, [debtor?.id, amount, interaction.description]);
@@ -25,10 +27,18 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
   const selectedTotal = available.filter((card) => selected.includes(card.id)).reduce((sum, card) => sum + cardValue(card), 0);
   const availableTotal = available.reduce((sum, card) => sum + cardValue(card), 0);
   const enough = selectedTotal >= Math.min(amount, availableTotal);
+  const suggestionTotal = available.filter((card) => suggestion.includes(card.id)).reduce((sum, card) => sum + cardValue(card), 0);
+  const overpay = Math.max(0, selectedTotal - amount);
+  const canCover = availableTotal >= amount;
   const actor = game.players.find((p) => p.id === (interaction.type === 'payment' ? interaction.creditorId : interaction.actorId))!;
   const target = game.players.find((p) => p.id === (interaction.type === 'payment' ? interaction.debtorId : interaction.targetId))!;
   const canPay = interaction.type === 'payment' && !blocked && !debtor?.isBot && (!onlineViewerId || debtor?.id === onlineViewerId);
   const canAccept = interaction.type === 'takeProperty' && !blocked && !target.isBot && (!onlineViewerId || target.id === onlineViewerId);
+  const previousNoPlayer = blocked && interaction.noCount > 1
+    ? game.players.find((p) => p.id === interactionRespondent({ ...game, interaction: { ...interaction, noCount: interaction.noCount - 1 } }))
+    : undefined;
+  const cancellingLabel = previousNoPlayer ? `${possessive(previousNoPlayer.name)} Just Say No` : interactionLabel(interaction, game);
+  const respondentPrefix = respondent.name.trim().toLowerCase() === 'you' ? '' : `${respondent.name}, `;
 
   return (
     <div className="modal-backdrop interaction-backdrop">
@@ -38,10 +48,16 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
         <h2>{interaction.description}</h2>
         {interaction.type === 'payment' && <div className="demand-amount">${interaction.amount}<span>M</span></div>}
         {interaction.type === 'takeProperty' && <p className="action-help">{interaction.cardIds.length} {PROPERTIES[interaction.color].name} propert{interaction.cardIds.length === 1 ? 'y' : 'ies'}{interaction.exchangeCardId ? ' will be exchanged for one of yours' : ''}.</p>}
+        {blocked && <p className="action-help">This Just Say No cancels {cancellingLabel}.</p>}
+        <TableSnapshot game={game} highlightId={respondentId} />
 
         {respondentIsHuman ? (
           <div className={`response-panel ${blocked ? 'response-blocked' : ''}`}>
-            <span>{blocked ? `${actor.name} blocked this action. ${respondent.name}, do you have another Just Say No?` : `${respondent.name}, do you want to respond?`}</span>
+            <span>{blocked
+              ? previousNoPlayer
+                ? `${possessive(previousNoPlayer.name)} Just Say No cancelled the action. ${respondentPrefix}do you have another Just Say No?`
+                : `${possessive(actor.name)} action was cancelled. ${respondentPrefix}do you have another Just Say No?`
+              : `${respondentPrefix}do you want to respond?`}</span>
             <div className="response-actions">
               {hasNo && <button className="secondary-button no-button" onClick={() => onAction({ type: 'just_say_no' })}><OctagonX size={17} /> Just Say No</button>}
               {canAccept && <button className="secondary-button" onClick={() => onAction({ type: 'allow' })}>Allow action</button>}
@@ -54,10 +70,20 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
         {canPay && available.length > 0 && (
           <div className="payment-selector">
             <div className="payment-selector-heading"><span>Choose cards from {debtor!.name}’s table</span><strong>${selectedTotal}M / ${interaction.amount}M</strong></div>
+            <div className="payment-guidance">
+              {!canCover ? (
+                <span>You can’t cover the full demand — you’ll pay everything available (${availableTotal}M).</span>
+              ) : suggestionTotal === amount ? (
+                <span>Exact payment available: <b>${suggestionTotal}M</b>.</span>
+              ) : (
+                <span>Minimum possible: <b>${suggestionTotal}M</b> — overpays by ${suggestionTotal - amount}M because no exact combination exists.</span>
+              )}
+              <button className="text-button" type="button" onClick={() => setSelected(suggestion)}>Use minimum</button>
+            </div>
             <div className="payment-card-grid">
               {available.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />} ${card.value}M</span></button>)}
             </div>
-            <button className="primary-button full-button" disabled={!enough} onClick={() => onAction({ type: 'pay', cardIds: selected })}><HandCoins size={18} /> Pay ${selectedTotal}M</button>
+            <button className="primary-button full-button" disabled={!enough} onClick={() => onAction({ type: 'pay', cardIds: selected })}><HandCoins size={18} /> Pay ${selectedTotal}M{overpay > 0 ? ` · overpay $${overpay}M` : ''}</button>
             {availableTotal < interaction.amount && <p className="muted-note">You’ll pay everything available; no further debt remains.</p>}
           </div>
         )}
