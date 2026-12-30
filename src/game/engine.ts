@@ -139,7 +139,9 @@ export function bankCard(state: GameState, cardId: string): GameState {
   const card = p.hand.find((c) => c.id === cardId);
   if (!card) throw new GameError('Card is not in hand.');
   ensurePlay(next, card);
-  if (card.kind === 'rent' || card.kind === 'property') throw new GameError('Only money and action cards can be banked.');
+  // Money, action and rent cards all carry cash value and may be banked. Only
+  // property cards (including wildcards) are barred from the Bank.
+  if (card.kind === 'property') throw new GameError('Property cards cannot be banked.');
   p.hand = p.hand.filter((c) => c.id !== cardId);
   p.bank.push(card);
   consumePlay(next);
@@ -155,6 +157,12 @@ export function playProperty(state: GameState, cardId: string, color?: PropertyC
   ensurePlay(next, card);
   if (card.colors.length > 1 && !color) throw new GameError('Choose a color for this wildcard.');
   if (color && !card.colors.includes(color)) throw new GameError('This wildcard cannot join that set.');
+  // A set never holds more cards than its color needs.
+  const targetColor = color ?? card.colors[0];
+  const existing = p.properties.find((s) => s.color === targetColor);
+  if (existing && existing.cards.length >= PROPERTIES[targetColor].size) {
+    throw new GameError(`That ${PROPERTIES[targetColor].name} set is already complete.`);
+  }
   p.hand = p.hand.filter((c) => c.id !== cardId);
   addPropertyToPlayer(p, card, color);
   consumePlay(next);
@@ -389,6 +397,8 @@ function resolveSteal(next: GameState) {
     if (card.action === 'house' || card.action === 'hotel') {
       const destination = actor.properties.find((s) => s.color === interaction.color) ?? { color: interaction.color, cards: [] };
       if (!actor.properties.includes(destination)) actor.properties.push(destination);
+      // Only one House and one Hotel may sit on a set; retire any card already there.
+      if (destination[card.action!]) next.discard.push(destination[card.action!]!);
       destination[card.action!] = card;
     } else {
       addPropertyToPlayer(actor, card, interaction.color);
@@ -569,6 +579,10 @@ export function reassignWildcard(state: GameState, cardId: string, newColor: Pro
   if (!source || !card || card.colors.length < 2) throw new GameError('Choose a wildcard already on your table.');
   if (!card.colors.includes(newColor)) throw new GameError('This wildcard cannot join that color.');
   if (source.color === newColor) return next;
+  const destination = p.properties.find((s) => s.color === newColor);
+  if (destination && destination.cards.length >= PROPERTIES[newColor].size) {
+    throw new GameError(`That ${PROPERTIES[newColor].name} set is already complete.`);
+  }
   source.cards = source.cards.filter((c) => c.id !== cardId);
   addPropertyToPlayer(p, card, newColor);
   p.properties = p.properties.filter((set) => set.cards.length || set.house || set.hotel);

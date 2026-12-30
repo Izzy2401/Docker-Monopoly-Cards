@@ -39,10 +39,12 @@ const propertyColors: Array<[PropertyColor, number]> = [
   ['yellow', 3], ['green', 3], ['darkblue', 2], ['railroad', 4], ['utility', 2],
 ];
 
-const wildcards: Array<[PropertyColor[], number]> = [
-  [['pink', 'orange'], 2], [['lightblue', 'brown'], 1], [['lightblue', 'railroad'], 1],
-  [['darkblue', 'green'], 1], [['railroad', 'green'], 1], [['red', 'yellow'], 2],
-  [['railroad', 'utility'], 1], [COLOR_ORDER, 2],
+// Printed cash values for the two-color wildcards. These are fixed per card and do
+// not follow either color's property value (e.g. Light Blue/Railroad prints $4M).
+const wildcards: Array<[PropertyColor[], number, number]> = [
+  [['pink', 'orange'], 2, 2], [['lightblue', 'brown'], 1, 1], [['lightblue', 'railroad'], 4, 1],
+  [['darkblue', 'green'], 4, 1], [['railroad', 'green'], 4, 1], [['red', 'yellow'], 3, 2],
+  [['railroad', 'utility'], 2, 1], [COLOR_ORDER, 0, 2],
 ];
 
 const rents: Array<[PropertyColor[], number]> = [
@@ -60,9 +62,8 @@ export function createDeck(): Card[] {
   for (const [color, count] of propertyColors) {
     for (let i = 0; i < count; i++) add('property', PROPERTIES[color].name, PROPERTIES[color].value, [color]);
   }
-  for (const [colors, count] of wildcards) {
+  for (const [colors, value, count] of wildcards) {
     const name = colors.length === COLOR_ORDER.length ? 'Multicolor Wild' : colors.map((c) => PROPERTIES[c].name).join(' / ');
-    const value = colors.length === COLOR_ORDER.length ? 0 : Math.max(...colors.map((c) => PROPERTIES[c].value));
     for (let i = 0; i < count; i++) add('property', name, value, colors);
   }
   for (const [value, count] of moneyCounts) {
@@ -70,7 +71,9 @@ export function createDeck(): Card[] {
   }
   for (const [colors, count] of rents) {
     const name = colors.length === COLOR_ORDER.length ? 'Any Rent' : colors.map((c) => PROPERTIES[c].name).join(' / ');
-    for (let i = 0; i < count; i++) add('rent', `${name} Rent`, 0, colors);
+    // Rent cards carry cash value and may be banked like money (two-color = $1M, wild = $3M).
+    const value = colors.length === COLOR_ORDER.length ? 3 : 1;
+    for (let i = 0; i < count; i++) add('rent', `${name} Rent`, value, colors);
   }
   for (const [action, count] of actionCounts) {
     for (let i = 0; i < count; i++) add('action', ACTION_INFO[action].name, ACTION_INFO[action].value, [], action);

@@ -7,8 +7,14 @@ import {
 } from './engine';
 import type { Card, GameState, PropertyColor } from './types';
 
-function bestWildcardColor(card: Card, player: GameState['players'][number]): PropertyColor {
-  return [...card.colors].sort((a, b) => {
+function bestWildcardColor(card: Card, player: GameState['players'][number]): PropertyColor | undefined {
+  // Never place a property on a set that is already complete.
+  const open = card.colors.filter((color) => {
+    const set = player.properties.find((s) => s.color === color);
+    return !set || set.cards.length < PROPERTIES[color].size;
+  });
+  if (!open.length) return undefined;
+  return [...open].sort((a, b) => {
     const setA = player.properties.find((s) => s.color === a);
     const setB = player.properties.find((s) => s.color === b);
     const progressA = setA ? setA.cards.length / PROPERTIES[a].size : 0;
@@ -25,14 +31,23 @@ function chooseTarget(state: GameState, actorId: string) {
 
 function tryBotPropertyAction(state: GameState): GameState | null {
   const p = current(state);
-  const property = p.hand.filter((c) => c.kind === 'property').sort((a, b) => {
+  const property = p.hand.filter((c) => {
+    if (c.kind !== 'property') return false;
+    return c.colors.some((color) => {
+      const set = p.properties.find((s) => s.color === color);
+      return !set || set.cards.length < PROPERTIES[color].size;
+    });
+  }).sort((a, b) => {
     const progress = (card: Card) => Math.max(...card.colors.map((color) => {
       const set = p.properties.find((s) => s.color === color);
       return set ? set.cards.length / PROPERTIES[color].size : 0;
     }));
     return progress(b) - progress(a);
   })[0];
-  if (property) return playProperty(state, property.id, property.colors.length > 1 ? bestWildcardColor(property, p) : property.colors[0]);
+  if (property) {
+    const color = bestWildcardColor(property, p);
+    if (color) return playProperty(state, property.id, property.colors.length > 1 ? color : property.colors[0]);
+  }
 
   const improvement = p.hand.find((c) => c.action === 'hotel') ?? p.hand.find((c) => c.action === 'house');
   if (improvement) {

@@ -35,9 +35,11 @@ Deal House therefore uses **three Forced Deals and two Hotels**, together with t
 - Two-color rent charges every opponent; multicolor wild rent targets one chosen opponent.
 - Just Say No can cancel a Just Say No, repeatedly, without using one of the turn’s three plays.
 - Rent and Double the Rent each consume a play.
+- Rent cards carry cash value (two-color $1M, wild $3M) and may be banked like money; only property cards are barred from the Bank.
+- Two-color property wildcards use the value printed on the card (e.g. Light Blue/Railroad and Green/Railroad are $4M), not the higher of their two colors.
 - Multicolor property wildcards have no payment value and cannot be used to pay.
 - A set that stops being complete discards its House and Hotel.
-- A set holding more cards than its color has properties (possible when a wildcard joins a complete set) charges the highest tier on that color's rent chart.
+- A set never holds more cards than its color needs: playing a property or moving a wildcard onto a complete set is rejected. Rent math still clamps to the top tier if a set is somehow over-filled by payment or a steal.
 
 ## “Chance cards” and running out
 
