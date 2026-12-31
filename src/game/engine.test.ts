@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTION_INFO, createDeck } from './constants';
+import { ACTION_INFO, COLOR_ORDER, createDeck } from './constants';
 import {
   allowAction, bankCard, completeSets, createGame, discardForLimit, drawTurnCards, endTurn,
   payInteraction, playDebtOrBirthday, playImprovement, playJustSayNo, playPassGo, playProperty,
@@ -78,6 +78,32 @@ describe('deck and turn structure', () => {
     expect(game.playsUsed).toBe(3);
     expect(game.players[0].bank.map((c) => c.value)).toEqual([1, 2, 3]);
     expect(() => bankCard(game, money(4).id)).toThrow();
+  });
+
+  it('banks rent cards as cash using their printed value', () => {
+    const deck = createDeck();
+    const twoColor = deck.find((c) => c.kind === 'rent' && c.colors.length !== COLOR_ORDER.length)!;
+    const wild = deck.find((c) => c.kind === 'rent' && c.colors.length === COLOR_ORDER.length)!;
+    expect(twoColor.value).toBe(1);
+    expect(wild.value).toBe(3);
+    const game = gameWith([{ hand: [twoColor] }]);
+    const next = bankCard(game, twoColor.id);
+    expect(next.players[0].bank.map((c) => c.value)).toEqual([1]);
+    expect(next.playsUsed).toBe(1);
+  });
+
+  it('uses the printed value of two-color wildcards instead of the higher color', () => {
+    const deck = createDeck();
+    const lightRail = deck.find((c) => c.kind === 'property' && c.colors.length === 2 && c.colors.includes('lightblue') && c.colors.includes('railroad'))!;
+    const greenRail = deck.find((c) => c.kind === 'property' && c.colors.length === 2 && c.colors.includes('green') && c.colors.includes('railroad'))!;
+    expect(lightRail.value).toBe(4);
+    expect(greenRail.value).toBe(4);
+  });
+
+  it('rejects adding a property to an already-complete set', () => {
+    const game = gameWith([{ hand: [property('brown')] }]);
+    withProperty(game.players[0], 'brown', 2);
+    expect(() => playProperty(game, game.players[0].hand[0].id, 'brown')).toThrow('already complete');
   });
 
   it('plays Pass Go and draws two extra cards', () => {

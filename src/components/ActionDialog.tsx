@@ -39,7 +39,11 @@ export function ActionDialog({ game, card, onAction, onClose }: { game: GameStat
               {card.kind === 'money' && <p className="action-help">Money on your table is always banked. It can be used to pay rent later.</p>}
               {card.kind === 'property' && (
                 <><p className="action-help">{card.colors.length > 1 ? 'Choose which set this wildcard should join.' : `Place this card in your ${PROPERTIES[card.colors[0]].name} set.`}</p>
-                  <div className="choice-button-list">{card.colors.map((color) => <button className="choice-button" key={color} onClick={() => commit({ type: 'property', cardId: card.id, color })} disabled={noPlays}><i style={{ background: PROPERTIES[color].color }} /><span><strong>{PROPERTIES[color].name}</strong><small>{player.properties.find((s) => s.color === color)?.cards.length ?? 0} of {PROPERTIES[color].size} collected</small></span><Check size={17} /></button>)}</div>
+                  <div className="choice-button-list">{card.colors.map((color) => {
+                    const set = player.properties.find((s) => s.color === color);
+                    const full = (set?.cards.length ?? 0) >= PROPERTIES[color].size;
+                    return <button className="choice-button" key={color} onClick={() => commit({ type: 'property', cardId: card.id, color })} disabled={noPlays || full}><i style={{ background: PROPERTIES[color].color }} /><span><strong>{PROPERTIES[color].name}</strong><small>{full ? 'Set complete' : `${set?.cards.length ?? 0} of ${PROPERTIES[color].size} collected`}</small></span>{full ? null : <Check size={17} />}</button>;
+                  })}</div>
                 </>
               )}
               {card.kind === 'money' && <button className="primary-button full-button" onClick={() => commit({ type: 'bank', cardId: card.id })}><Banknote size={18} /> Bank ${card.value}M</button>}
@@ -51,6 +55,7 @@ export function ActionDialog({ game, card, onAction, onClose }: { game: GameStat
                   <label className="field-label">{card.colors.length === 10 ? 'CHARGE ONE PLAYER' : 'CHARGES EVERY OPPONENT'}</label>
                   {card.colors.length === 10 ? playerButtons((target) => setRentTarget(target.id)) : <div className="info-callout">Everyone else will pay this rent, one payment at a time. Each player can respond with Just Say No.</div>}
                   <button className="primary-button full-button" disabled={!rentColor || (card.colors.length === 10 && !rentTarget)} onClick={() => rentColor && commit({ type: 'start_rent', cardId: card.id, color: rentColor, targetId: rentTarget })}><HandCoins size={18} /> Preview rent demand</button>
+                  <button className="secondary-button" disabled={noPlays} onClick={() => commit({ type: 'bank', cardId: card.id })}><Banknote size={16} /> Bank this rent card as ${card.value}M</button>
                 </>
               )}
               {card.action === 'passgo' && <><p className="action-help">Draw two extra cards. This uses one of your three plays.</p><button className="primary-button full-button" onClick={() => commit({ type: 'pass_go', cardId: card.id })}><ChevronRight size={18} /> Play Pass Go</button></>}
@@ -118,7 +123,11 @@ export function WildcardDialog({ game, card, onAction, onClose }: { game: GameSt
         <button className="dialog-close" onClick={onClose} aria-label="Close wildcard move"><X size={20} /></button>
         <span className="eyebrow">FREE REARRANGEMENT · YOUR TURN</span><h2>Move this wildcard</h2>
         <p className="action-help">Currently in {currentSet ? PROPERTIES[currentSet.color].name : 'your properties'}. Moving a wildcard does not use a play.</p>
-        <div className="choice-button-list">{card.colors.map((color) => <button className="choice-button" key={color} disabled={currentSet?.color === color} onClick={() => { if (onAction({ type: 'reassign_wildcard', cardId: card.id, color })) onClose(); }}><i style={{ background: PROPERTIES[color].color }} /><span><strong>{PROPERTIES[color].name}</strong><small>{currentSet?.color === color ? 'Current set' : 'Move to this set'}</small></span><ChevronRight size={17} /></button>)}</div>
+        <div className="choice-button-list">{card.colors.map((color) => {
+          const dest = player.properties.find((s) => s.color === color);
+          const full = (dest?.cards.length ?? 0) >= PROPERTIES[color].size;
+          return <button className="choice-button" key={color} disabled={currentSet?.color === color || full} onClick={() => { if (onAction({ type: 'reassign_wildcard', cardId: card.id, color })) onClose(); }}><i style={{ background: PROPERTIES[color].color }} /><span><strong>{PROPERTIES[color].name}</strong><small>{currentSet?.color === color ? 'Current set' : full ? 'Set complete' : 'Move to this set'}</small></span><ChevronRight size={17} /></button>;
+        })}</div>
       </section>
     </div>
   );
