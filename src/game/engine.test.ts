@@ -381,6 +381,9 @@ describe('computer games', () => {
       }
       expect(game.winnerId).toBeTruthy();
       expect(completeSets(game.players.find((p) => p.id === game.winnerId)!)).toBeGreaterThanOrEqual(3);
+      // The opening event survives to the end of the game, so the history panel
+      // can show the whole game rather than only its most recent entries.
+      expect(game.log[0].text).toContain('The cards are dealt');
     }
   });
 });

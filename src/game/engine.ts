@@ -16,9 +16,12 @@ export function shuffle<T>(items: T[], rng: () => number = Math.random): T[] {
   return result;
 }
 
+// The whole game is kept so the history panel can show every event from the deal onward.
+const LOG_LIMIT = 1000;
+
 function log(state: GameState, text: string, tone: 'good' | 'bad' | 'neutral' | 'action' = 'neutral') {
   state.log.push({ id: `event-${state.turn}-${state.log.length}-${state.deck.length}`, text, tone });
-  if (state.log.length > 100) state.log.splice(0, state.log.length - 100);
+  if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
   state.lastEvent = text;
 }
 

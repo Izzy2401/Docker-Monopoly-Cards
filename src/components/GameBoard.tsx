@@ -52,9 +52,9 @@ export function CenterPile({ game }: { game: GameState }) {
 export function ActivityLog({ game }: { game: GameState }) {
   return (
     <div className="activity-log">
-      <div className="panel-heading"><span>TABLE TALK</span><i /></div>
+      <div className="panel-heading"><span>GAME HISTORY</span><i /><em>{game.log.length}</em></div>
       <div className="log-entries">
-        {[...game.log].reverse().slice(0, 12).map((entry) => <div className={`log-entry log-${entry.tone ?? 'neutral'}`} key={entry.id}><i /><span>{entry.text}</span></div>)}
+        {[...game.log].reverse().map((entry) => <div className={`log-entry log-${entry.tone ?? 'neutral'}`} key={entry.id}><i /><span>{entry.text}</span></div>)}
       </div>
     </div>
   );
