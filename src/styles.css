@@ -167,8 +167,12 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .property-group-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .property-group-title b { margin-left: auto; font-size: 8px; color: #6f786e; }
 .property-mini-fan { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 7px; min-height: 27px; }
-.property-mini { width: 27px; height: 31px; border-radius: 3px; background: var(--property); color: white; font-size: 7px; font-weight: 700; padding: 4px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,.12); border: 0; }
-.property-mini-wild { cursor: pointer; }
+.property-mini { position: relative; overflow: hidden; width: 27px; height: 31px; border-radius: 3px; background: var(--property); color: white; font-size: 7px; font-weight: 700; padding: 4px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,.12); border: 0; }
+/* Wild properties on the table get three cues: a rainbow bar, a dashed outline and the word WILD/ANY. */
+.property-mini-wild { cursor: pointer; border: 1px dashed rgba(255,255,255,.92); }
+.property-mini-wild::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: conic-gradient(from 90deg, #e05c5c, #e8b34a, #4fae72, #4f8ec9, #b06fc9, #e05c5c); }
+.property-mini-wild .property-mini-name { letter-spacing: .3px; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+.property-mini-any { box-shadow: 0 0 0 2px rgba(255,255,255,.6), 0 1px 2px rgba(0,0,0,.12); }
 .property-mini-wild:hover { box-shadow: 0 0 0 2px var(--coral); }
 .wildcard-hint { margin: -5px 0 8px; color: #8b9182; font-size: 8px; }
 .property-mini-icon { display: grid; place-items: center; line-height: 0; opacity: .95; }
@@ -203,6 +207,8 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .bank-display strong { color: #e7c777; font-size: 10px; }
 .bank-card-values { margin-left: auto; display: flex; gap: 3px; }
 .bank-card-values span { background: rgba(231,184,92,.1); color: #e7c777; padding: 2px 4px; border-radius: 3px; font-size: 7px; }
+.bank-card-values span.bank-card-action { background: rgba(231,184,92,.28); color: #ffe9b0; border: 1px dashed rgba(231,184,92,.85); }
+.player-table .bank-card-values span.bank-card-action { background: #f2e2b8; color: #7a5a1e; border-color: #c9a54e; }
 .player-table { border-radius: 15px; background: #f4efe2; padding: 15px; min-width: 0; position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
 .player-table::after { content: ''; position: absolute; width: 250px; height: 250px; border: 1px solid rgba(30,60,45,.045); border-radius: 50%; right: -100px; bottom: -150px; pointer-events: none; }
 .player-table-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
