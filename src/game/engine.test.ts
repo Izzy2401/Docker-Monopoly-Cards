@@ -185,6 +185,12 @@ describe('properties and rent', () => {
     expect(interaction.description).toContain('$6M');
   });
 
+  it('prefers an exact combination even when a larger single card exists', () => {
+    const game = gameWith([{ bank: [money(1), money(3), money(5)] }]);
+    const ids = suggestedPayment(game.players[0], 4);
+    expect(ids.map((id) => game.players[0].bank.find((card) => card.id === id)?.value)).toEqual([1, 3]);
+  });
+
   it('suggests an exact payment before overpaying with smaller cards', () => {
     const game = gameWith([{ bank: [money(1), money(2)] }]);
     const ids = suggestedPayment(game.players[0], 2);
@@ -257,6 +263,17 @@ describe('steals and Just Say No', () => {
     next = allowAction(next);
     expect(completeSets(next.players[0])).toBe(1);
     expect(next.players[1].properties).toHaveLength(0);
+  });
+
+  it('names the cancelled action when Just Say No is played', () => {
+    const game = gameWith([{ hand: [action('dealbreaker')] }, { hand: [action('justsayno')] }]);
+    withProperty(game.players[1], 'darkblue', 2);
+    let next = playSteal(game, game.players[0].hand[0].id, 'player-1', 'darkblue', game.players[1].properties[0].cards.map((c) => c.id));
+    next = playJustSayNo(next, 'player-1');
+    expect(next.log[next.log.length - 1].text).toContain('cancelling');
+    expect(next.log[next.log.length - 1].text).toContain('Deal Breaker');
+    next = allowAction(next);
+    expect(next.log[next.log.length - 1].text).toContain('is void');
   });
 
   it('prevents Sly Deal from taking a complete set', () => {
