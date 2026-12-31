@@ -121,6 +121,10 @@ export function useOnlineSession() {
   const setPrivacy = (isPrivate: boolean) => send({ type: 'set_privacy', isPrivate });
   const startGame = () => send({ type: 'start_game' });
   const returnToLobby = () => send({ type: 'return_to_lobby' });
+  // Deal a fresh game to the same table: the server needs the room back in
+  // `waiting` before it will accept a new game, and both messages travel the
+  // same socket in order.
+  const rematch = () => send({ type: 'return_to_lobby' }) && send({ type: 'start_game' });
   const kickPlayer = (id: string) => send({ type: 'kick_player', playerId: id });
   const chat = (text: string) => send({ type: 'chat', text });
   const action = (command: GameCommand) => send({ type: 'action', command });
@@ -129,7 +133,7 @@ export function useOnlineSession() {
   return {
     socket, room, playerId, token, lobbies, connected, error,
     connect, disconnect, refreshLobbies, createRoom, joinRoom, leaveRoom, setPrivacy,
-    startGame, returnToLobby, kickPlayer, chat, action, reconnect,
+    startGame, returnToLobby, rematch, kickPlayer, chat, action, reconnect,
   };
 }
 
