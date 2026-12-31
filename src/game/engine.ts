@@ -438,13 +438,20 @@ function resolveSteal(next: GameState) {
       addPropertyToPlayer(actor, card, interaction.color);
     }
   }
+  const transfers: NonNullable<GameState['lastTransfers']> = [];
+  if (taken.length) transfers.push({ cardIds: taken.map((c) => c.id), fromId: target.id, toId: actor.id, kind: 'steal' });
   if (interaction.exchangeCardId) {
     const ownSet = actor.properties.find((s) => s.cards.some((c) => c.id === interaction.exchangeCardId));
     const index = ownSet?.cards.findIndex((c) => c.id === interaction.exchangeCardId) ?? -1;
     if (ownSet && index >= 0) {
       const [exchanged] = ownSet.cards.splice(index, 1);
       addPropertyToPlayer(target, exchanged, interaction.color);
+      transfers.push({ cardIds: [exchanged.id], fromId: actor.id, toId: target.id, kind: 'swap' });
     }
+  }
+  if (transfers.length) {
+    next.lastTransfers = transfers;
+    next.transferSeq = (next.transferSeq ?? 0) + 1;
   }
   actor.properties = actor.properties.filter((s) => s.cards.length || s.house || s.hotel);
   target.properties = target.properties.filter((s) => s.cards.length || s.house || s.hotel);
@@ -558,6 +565,10 @@ export function payInteraction(state: GameState, selectedIds: string[]): GameSta
   }
   debtor.properties = debtor.properties.filter((set) => set.cards.length || set.house || set.hotel);
   discardIncompleteImprovements(debtor, next.discard);
+  if (cards.length) {
+    next.lastTransfers = [{ cardIds: cards.map((card) => card.id), fromId: debtor.id, toId: creditor.id, kind: 'pay' }];
+    next.transferSeq = (next.transferSeq ?? 0) + 1;
+  }
   log(next, `${debtor.name} paid $${paid}M to ${creditor.name}.`, 'bad');
   next.interaction = undefined;
   checkWinner(next);

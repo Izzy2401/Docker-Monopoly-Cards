@@ -5,7 +5,7 @@ import type { Card, GameState, Player } from '../game/types';
 
 export function PlayerSeat({ player, index, active }: { player: Player; index: number; active: boolean }) {
   return (
-    <section className={`player-seat ${active ? 'player-seat-active' : ''}`}>
+    <section className={`player-seat ${active ? 'player-seat-active' : ''}`} data-player-id={player.id}>
       <div className="player-seat-header">
         <Avatar name={player.name} index={index} active={active} />
         <div><strong>{player.name}</strong><span>{player.isBot ? 'Computer player' : active ? 'Your turn' : 'Waiting'}</span></div>
@@ -22,7 +22,7 @@ export function PlayerSeat({ player, index, active }: { player: Player; index: n
 
 export function PlayerTable({ player, index, onWildcardSelect, ownedByViewer = true }: { player: Player; index: number; onWildcardSelect?: (card: Card) => void; ownedByViewer?: boolean }) {
   return (
-    <section className="player-table">
+    <section className="player-table" data-player-id={player.id}>
       <div className="player-table-heading">
         <Avatar name={player.name} index={index} active />
         <div><span className="eyebrow">{ownedByViewer ? 'YOUR PROPERTIES' : 'CURRENT PLAYER · PROPERTIES'}</span><h2>{player.name}’s empire</h2></div>
