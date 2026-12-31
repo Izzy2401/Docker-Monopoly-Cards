@@ -105,15 +105,19 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
       <div className="property-group-title"><i style={{ background: info.color }} /><span>{info.name}</span><b>{cards.length}/{info.size}</b></div>
       <div className="property-mini-fan">
         {cards.map((card, index) => {
+          const wild = card.colors.length > 1;
+          const anyColor = card.colors.length > 2;
           const mini = <>
-            <span className="property-mini-icon">{card.colors.length > 1 ? <Sparkles size={compact ? 11 : 14} /> : <PropertyIcon color={color} size={compact ? 11 : 14} />}</span>
-            <span className="property-mini-name">{info.name}</span>
+            <span className="property-mini-icon">{wild ? <Sparkles size={compact ? 11 : 14} /> : <PropertyIcon color={color} size={compact ? 11 : 14} />}</span>
+            <span className="property-mini-name">{wild ? (anyColor ? 'ANY' : 'WILD') : info.name}</span>
             <span className="property-mini-value">{card.value > 0 ? `$${card.value}` : '—'}</span>
           </>;
           const style = { '--i': index, '--property': info.color } as React.CSSProperties;
-          return onCardClick && card.colors.length > 1
-            ? <button className="property-mini property-mini-wild" key={card.id} style={style} onClick={() => onCardClick(card)} aria-label={`Move ${card.name}`} title={card.name}>{mini}</button>
-            : <div className="property-mini" key={card.id} style={style} title={card.name}>{mini}</div>;
+          const classes = `property-mini${wild ? ` property-mini-wild${anyColor ? ' property-mini-any' : ''}` : ''}`;
+          const hint = wild ? `${card.name} · wild as ${info.name}` : `${card.name} · ${info.name}`;
+          return onCardClick && wild
+            ? <button className={classes} key={card.id} style={style} onClick={() => onCardClick(card)} aria-label={`Move ${card.name}`} title={hint}>{mini}</button>
+            : <div className={classes} key={card.id} style={style} title={hint}>{mini}</div>;
         })}
         {house && <span className="improvement"><Building2 size={10} /> H</span>}
         {hotel && <span className="improvement"><Hotel size={10} /> HT</span>}
@@ -136,7 +140,7 @@ export function CardBack({ count, deck = false }: { count?: number; deck?: boole
 export function BankDisplay({ cards, total }: { cards: Card[]; total: number }) {
   return (
     <div className="bank-display"><Banknote size={14} /><span>Bank</span><strong>${total}M</strong>
-      <div className="bank-card-values">{cards.slice(-4).map((card) => <span key={card.id}>${card.value}</span>)}</div>
+      <div className="bank-card-values">{cards.slice(-4).map((card) => <span key={card.id} className={card.kind === 'action' ? 'bank-card-action' : ''} title={card.kind === 'action' ? `${card.name} · action card` : card.name}>${card.value}</span>)}</div>
     </div>
   );
 }
