@@ -96,6 +96,7 @@ export default function App() {
   const [wildcardId, setWildcardId] = useState<string | null>(null);
   const [handoff, setHandoff] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [winnerDismissed, setWinnerDismissed] = useState(false);
   const [toast, setToast] = useState('');
   const [actionNotice, setActionNotice] = useState('');
   const [tableLayout, setTableLayout] = useState<'arena' | 'focus'>(() => localStorage.getItem('deal-house-layout') === 'focus' ? 'focus' : 'arena');
@@ -142,6 +143,11 @@ export default function App() {
     if (onlineMode || !localGame) return;
     if (!localGame.winnerId && !localGame.players[localGame.currentPlayer].isBot && humanCount > 1 && localGame.phase === 'draw' && !localGame.interaction) setHandoff(true);
   }, [localGame?.currentPlayer, localGame?.winnerId, humanCount, onlineMode]);
+
+  // The winner overlay is dismissed per client; a fresh game clears it again.
+  useEffect(() => {
+    if (!game?.winnerId) setWinnerDismissed(false);
+  }, [game?.winnerId]);
 
   useEffect(() => {
     if (onlineMode || !localGame || localGame.phase === 'gameover' || handoff) return;
@@ -221,6 +227,7 @@ export default function App() {
       setWildcardId(null);
       setHandoff(false);
       setRulesOpen(false);
+      setWinnerDismissed(false);
     }
   };
 
@@ -277,7 +284,23 @@ export default function App() {
       {game.rentProposal && !isMyTurn && <div className="modal-backdrop"><section className="interaction-dialog"><span className="eyebrow">RENT IN PROGRESS</span><div className="payment-icon"><Hand size={28} /></div><h2>{turnPlayer.name} is preparing a rent demand</h2><p className="action-help">You’ll be able to pay or play Just Say No when the demand arrives.</p></section></div>}
       {game.interaction && <InteractionDialog key={`${game.interaction.description}-${game.interaction.noCount}`} game={game} onAction={act} onlineViewerId={onlineMode ? online.playerId ?? undefined : undefined} />}
       {handoff && !game.winnerId && <div className="handoff-overlay"><section className="handoff-dialog"><span className="handoff-icon"><Hand size={29} /></span><span className="eyebrow">PASS & PLAY</span><h2>Pass to {player.name}</h2><p>Keep the hand hidden until the device reaches its next owner.</p><button className="primary-button" onClick={() => setHandoff(false)}>Reveal my hand <ArrowRight size={18} /></button><span className="privacy-note"><ShieldCheck size={14} /> {humanCount} local players · hands stay private</span></section></div>}
-      {game.winnerId && <div className="modal-backdrop winner-backdrop"><div className="confetti">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ '--confetti': index } as React.CSSProperties} />)}</div><section className="winner-dialog"><span className="winner-trophy"><Trophy size={38} /></span><span className="eyebrow">THREE SETS. ONE CHAMPION.</span><h2>{game.players.find((p) => p.id === game.winnerId)?.name} wins!</h2><p>A brilliant bit of deal-making. The table is yours.</p><div className="winner-stats">{game.players.map((p) => <span key={p.id}><b style={{ background: PLAYER_COLORS[game.players.indexOf(p)] }} />{p.name}<strong>{completeSets(p)} sets</strong></span>)}</div><button className="primary-button" onClick={() => { if (onlineMode) { if (online.room?.hostId === online.playerId) online.returnToLobby(); else online.leaveRoom(); } else startGame(setup, passAndPlay); }}>{onlineMode && online.room?.hostId !== online.playerId ? 'Leave the table' : 'Play another round'} <RotateCcw size={17} /></button><button className="text-button" onClick={() => onlineMode ? online.leaveRoom() : setLocalGame(null)}>Change players</button></section></div>}
+      {onlineMode && game.winnerId && winnerDismissed && <div className="rematch-waiting" role="status">Waiting for the host to deal the next round…</div>}
+      {game.winnerId && !winnerDismissed && <div className="modal-backdrop winner-backdrop"><div className="confetti">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ '--confetti': index } as React.CSSProperties} />)}</div><section className="winner-dialog"><span className="winner-trophy"><Trophy size={38} /></span><span className="eyebrow">THREE SETS. ONE CHAMPION.</span><h2>{game.players.find((p) => p.id === game.winnerId)?.name} wins!</h2><p>A brilliant bit of deal-making. The table is yours.</p><div className="winner-stats">{game.players.map((p) => <span key={p.id}><b style={{ background: PLAYER_COLORS[game.players.indexOf(p)] }} />{p.name}<strong>{completeSets(p)} sets</strong></span>)}</div>
+        {onlineMode
+          ? (online.room?.hostId === online.playerId
+            ? <>
+                <button className="primary-button" onClick={() => online.rematch()}>Play another round <RotateCcw size={17} /></button>
+                <button className="text-button" onClick={() => online.returnToLobby()}>Back to the lobby</button>
+              </>
+            : <>
+                <button className="primary-button" onClick={() => setWinnerDismissed(true)}>Wait for the next round <RotateCcw size={17} /></button>
+                <button className="text-button" onClick={() => online.leaveRoom()}>Leave table</button>
+              </>)
+          : <>
+              <button className="primary-button" onClick={() => startGame(setup, passAndPlay)}>Play another round <RotateCcw size={17} /></button>
+              <button className="text-button" onClick={() => setLocalGame(null)}>Change players</button>
+            </>}
+      </section></div>}
       {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
       {(toast || online.error) && <div className="toast"><CircleHelp size={17} />{toast || online.error}</div>}
     </div>
