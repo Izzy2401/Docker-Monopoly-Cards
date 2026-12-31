@@ -139,9 +139,10 @@ export function bankCard(state: GameState, cardId: string): GameState {
   const card = p.hand.find((c) => c.id === cardId);
   if (!card) throw new GameError('Card is not in hand.');
   ensurePlay(next, card);
-  // Money, action and rent cards all carry cash value and may be banked. Only
-  // property cards (including wildcards) are barred from the Bank.
-  if (card.kind === 'property') throw new GameError('Property cards cannot be banked.');
+  // Every card with a printed cash value can be banked — money, action, rent,
+  // House/Hotel and property cards alike. The only cards barred are the valueless
+  // multicolor wildcards.
+  if (card.value <= 0) throw new GameError('This card has no cash value and cannot be banked.');
   p.hand = p.hand.filter((c) => c.id !== cardId);
   p.bank.push(card);
   consumePlay(next);
@@ -299,10 +300,11 @@ export function playDebtOrBirthday(state: GameState, cardId: string, targetId?: 
   const opponents = next.players.filter((opponent) => opponent.id !== p.id);
   const targets = card.action === 'debt' ? opponents.filter((opponent) => opponent.id === targetId) : opponents;
   if (!targets.length) throw new GameError('Choose an opponent.');
+  const amount = card.action === 'debt' ? 5 : 2;
   const interactions: Interaction[] = targets.map((target) => ({
     type: 'payment', creditorId: p.id, debtorId: target.id,
-    amount: card.action === 'debt' ? 3 : 2, source: card.action === 'debt' ? 'debt' : 'birthday', noCount: 0,
-    description: `${p.name} collects $${card.action === 'debt' ? 3 : 2}M from ${target.name} with ${card.name}.`,
+    amount, source: card.action === 'debt' ? 'debt' : 'birthday', noCount: 0,
+    description: `${p.name} collects $${amount}M from ${target.name} with ${card.name}.`,
   }));
   next.interaction = interactions.shift();
   next.queuedInteractions = interactions;
