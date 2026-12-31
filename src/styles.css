@@ -336,6 +336,9 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 
 /* Dialogs and controls */
 .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(7,17,13,.7); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; animation: fade-in .18s; }
+/* Payment demands stay readable against the live table: no blur, only a light dim,
+   so the debtor can compare their own and their opponents' cards while deciding. */
+.interaction-backdrop { background: rgba(7,17,13,.18); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .action-backdrop { align-items: flex-end; background: rgba(7,17,13,.48); }
 .action-dialog { width: min(670px, 100%); max-height: min(690px, 92vh); max-height: min(690px, 92dvh); overflow-y: auto; background: #fbf8f0; color: var(--ink); border-radius: 20px; display: grid; grid-template-columns: 155px 1fr; position: relative; box-shadow: 0 25px 80px rgba(0,0,0,.4); animation: dialog-rise .22s ease-out; }
 .dialog-close { position: absolute; right: 13px; top: 13px; z-index: 5; width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid #deddd2; border-radius: 50%; background: #fbf8f0; color: #727b70; }

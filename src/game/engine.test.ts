@@ -92,6 +92,20 @@ describe('deck and turn structure', () => {
     expect(next.playsUsed).toBe(1);
   });
 
+  it('banks property cards at their printed value', () => {
+    const brown = property('brown');
+    const game = gameWith([{ hand: [brown] }]);
+    const next = bankCard(game, brown.id);
+    expect(next.players[0].bank.map((c) => c.value)).toEqual([1]);
+  });
+
+  it('refuses to bank the valueless multicolor wildcard', () => {
+    const wild = wildcard(COLOR_ORDER, 'multicolor-wild');
+    wild.value = 0;
+    const game = gameWith([{ hand: [wild] }]);
+    expect(() => bankCard(game, wild.id)).toThrow('no cash value');
+  });
+
   it('uses the printed value of two-color wildcards instead of the higher color', () => {
     const deck = createDeck();
     const lightRail = deck.find((c) => c.kind === 'property' && c.colors.length === 2 && c.colors.includes('lightblue') && c.colors.includes('railroad'))!;

@@ -36,7 +36,7 @@ Deal House therefore uses **three Forced Deals and two Hotels**, together with t
 - Debt Collector collects $5M from one player; It’s My Birthday collects $2M from every other player. Each card’s bank value matches its print ($3M and $2M).
 - Just Say No can cancel a Just Say No, repeatedly, without using one of the turn’s three plays.
 - Rent and Double the Rent each consume a play.
-- Rent cards carry cash value (two-color $1M, wild $3M) and may be banked like money; only property cards are barred from the Bank.
+- Money, action, rent and property cards all carry cash value and may be banked. The two multicolor wildcards have no value and cannot be banked or used to pay. **House rule:** property cards are bankable in Deal House, unlike the Hasbro sheet, which keeps properties out of the Bank.
 - Two-color property wildcards use the value printed on the card (e.g. Light Blue/Railroad and Green/Railroad are $4M), not the higher of their two colors.
 - Multicolor property wildcards have no payment value and cannot be used to pay.
 - A set that stops being complete discards its House and Hotel.

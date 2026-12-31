@@ -44,6 +44,7 @@ export function ActionDialog({ game, card, onAction, onClose }: { game: GameStat
                     const full = (set?.cards.length ?? 0) >= PROPERTIES[color].size;
                     return <button className="choice-button" key={color} onClick={() => commit({ type: 'property', cardId: card.id, color })} disabled={noPlays || full}><i style={{ background: PROPERTIES[color].color }} /><span><strong>{PROPERTIES[color].name}</strong><small>{full ? 'Set complete' : `${set?.cards.length ?? 0} of ${PROPERTIES[color].size} collected`}</small></span>{full ? null : <Check size={17} />}</button>;
                   })}</div>
+                  {card.value > 0 && <button className="secondary-button full-button" disabled={noPlays} onClick={() => commit({ type: 'bank', cardId: card.id })}><Banknote size={16} /> Bank as ${card.value}M instead</button>}
                 </>
               )}
               {card.kind === 'money' && <button className="primary-button full-button" onClick={() => commit({ type: 'bank', cardId: card.id })}><Banknote size={18} /> Bank ${card.value}M</button>}
@@ -81,6 +82,7 @@ export function ActionDialog({ game, card, onAction, onClose }: { game: GameStat
                 </>
               )}
               {(card.action === 'double' || card.action === 'justsayno') && <div className="info-callout">{ACTION_INFO[card.action!].description}<br />{card.action === 'double' ? 'Select a rent card first, then double it in the demand preview.' : 'This card stays in your hand until someone acts against you.'}</div>}
+              {card.kind === 'action' && <button className="secondary-button full-button" disabled={noPlays} onClick={() => commit({ type: 'bank', cardId: card.id })}><Banknote size={16} /> Bank as ${card.value}M</button>}
             </>
           )}
           {!noPlays && card.kind === 'rent' && <button className="text-button" onClick={onClose}>Cancel selection</button>}

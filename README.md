@@ -81,7 +81,7 @@ It exercises concurrent rooms, privacy switching, game creation, hidden hands, t
 ## How to play
 
 1. **Draw two cards**, or **five if you start with an empty hand**.
-2. **Play up to three cards:** bank money, action or rent cards, build property sets, charge rent, improve sets, steal, or swap.
+2. **Play up to three cards:** bank any card with a cash value, build property sets, charge rent, improve sets, steal, or swap.
 3. **End with no more than seven cards**, discarding any excess.
 
 The first player with **three different complete property sets** wins. Select a card to see its legal targets. During payment, choose which Bank and property cards to use. Property paid goes into the creditor’s property collection.
