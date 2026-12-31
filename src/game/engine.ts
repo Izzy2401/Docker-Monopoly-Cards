@@ -299,10 +299,11 @@ export function playDebtOrBirthday(state: GameState, cardId: string, targetId?: 
   const opponents = next.players.filter((opponent) => opponent.id !== p.id);
   const targets = card.action === 'debt' ? opponents.filter((opponent) => opponent.id === targetId) : opponents;
   if (!targets.length) throw new GameError('Choose an opponent.');
+  const amount = card.action === 'debt' ? 5 : 2;
   const interactions: Interaction[] = targets.map((target) => ({
     type: 'payment', creditorId: p.id, debtorId: target.id,
-    amount: card.action === 'debt' ? 3 : 2, source: card.action === 'debt' ? 'debt' : 'birthday', noCount: 0,
-    description: `${p.name} collects $${card.action === 'debt' ? 3 : 2}M from ${target.name} with ${card.name}.`,
+    amount, source: card.action === 'debt' ? 'debt' : 'birthday', noCount: 0,
+    description: `${p.name} collects $${amount}M from ${target.name} with ${card.name}.`,
   }));
   next.interaction = interactions.shift();
   next.queuedInteractions = interactions;

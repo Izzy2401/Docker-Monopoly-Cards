@@ -228,8 +228,10 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 /* Game shell */
 .game-screen {
   /* Card scale follows the available display, not a single laptop breakpoint. */
-  --hand-w: clamp(176px, min(15vw, 25vh), 400px);
+  --hand-w: clamp(178px, min(17vw, 27vh), 440px);
   --hand-h: calc(var(--hand-w) * 1.4);
+  --hand-stagger: 2px;
+  --hand-overlap: 0;
   --hand-title: clamp(20px, 1.15vw, 32px);
   --hand-caption: clamp(10px, .65vw, 15px);
   --hand-money: clamp(46px, 2.8vw, 76px);
@@ -299,8 +301,15 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .hand-dock-heading .eyebrow { color: #7c8375; }
 .hand-dock-heading strong { font-size: 8px; color: #a0a294; font-weight: 500; }
 .hand-hint { font-size: 8px; color: #8e9386; }
-.hand-cards { display: flex; justify-content: safe center; align-items: center; gap: 8px; overflow-x: auto; min-height: 159px; padding: 9px 5px 3px; scrollbar-width: thin; }
-.hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); }
+.hand-cards { display: flex; justify-content: safe center; align-items: flex-end; gap: 0; overflow-x: auto; min-height: calc(var(--hand-h) + 24px); padding: 14px 6px 8px; scrollbar-width: thin; }
+.hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); margin-left: calc(var(--hand-w) * var(--hand-overlap, 0) * -1); translate: 0 calc(var(--card-index, 0) * -1 * var(--hand-stagger, 0px)); z-index: calc(60 - var(--card-index, 0)); }
+.hand-cards .game-card:first-child { margin-left: 0; }
+.hand-cards.hand-dense { --hand-overlap: .26; }
+.hand-cards.hand-dense .card-body { padding-left: calc(var(--hand-w) * .06 + var(--hand-w) * var(--hand-overlap)); }
+.hand-cards.hand-dense .card-footer { padding-left: calc(var(--hand-w) * var(--hand-overlap)); }
+.hand-cards.hand-dense .game-card:first-child .card-body { padding-left: calc(var(--hand-w) * .06); }
+.hand-cards.hand-dense .game-card:first-child .card-footer { padding-left: 0; }
+.hand-cards .game-card:hover, .hand-cards .game-card.card-selected { z-index: 200; }
 .hand-cards .card-body { padding: calc(var(--hand-w) * .07) calc(var(--hand-w) * .06) calc(var(--hand-footer) + 8px); }
 .hand-cards .property .card-body { padding-top: calc(var(--hand-w) * .20); }
 .hand-cards .money .card-body, .hand-cards .rent .card-body, .hand-cards .action .card-body { padding-top: calc(var(--hand-w) * .16); }
@@ -495,6 +504,8 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
   .log-entries { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .hand-dock { position: sticky; bottom: 0; z-index: 50; margin: 0 5px; padding: 8px 10px 10px; border-radius: 14px 14px 0 0; }
   .hand-cards { justify-content: flex-start; min-height: calc(var(--hand-h) + 16px); padding: 8px 3px 4px; scroll-snap-type: x proximity; }
+  .hand-cards.hand-dense { --hand-overlap: 0; }
+  .hand-cards .game-card { translate: 0; }
   .hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); scroll-snap-align: start; }
   .hand-cards .card-body strong { font-size: var(--hand-title); }
   .hand-cards .money-value { font-size: var(--hand-money); }
@@ -571,6 +582,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
   .hand-dock { padding-top: 7px; padding-bottom: 8px; }
   .hand-dock-heading { margin-bottom: 3px; }
   .hand-cards { min-height: calc(var(--hand-h) + 16px); padding-top: 7px; }
+  .hand-cards .game-card { translate: 0; }
   .hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); }
   .turn-panel { padding: 12px; }
   .turn-panel h2 { font-size: 19px; margin: 7px 0 5px; }
@@ -780,7 +792,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .hand-dock { background: #fff7e4; border-top: 4px solid var(--gold); padding: 12px 18px 14px; }
 .hand-dock-heading .eyebrow { color: #6c6a4d; font-size: 11px; font-weight: 700; }
 .hand-dock-heading strong, .hand-hint { font-size: 11px; }
-.hand-cards { min-height: calc(var(--hand-h) + 24px); padding: 10px 6px 4px; gap: clamp(8px, .7vw, 14px); }
+.hand-cards { min-height: calc(var(--hand-h) + 32px); padding: 14px 6px 8px; gap: 0; }
 .hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); }
 .hand-cards .card-body strong { font-size: var(--hand-title); }
 .hand-cards .card-caption { font-size: var(--hand-caption); }

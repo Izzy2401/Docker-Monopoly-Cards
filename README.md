@@ -95,6 +95,7 @@ There is no separate Chance deck. When the draw pile is exhausted, the discard p
 - Original CSS card faces with bundled fonts—no external image or audio requests
 - Desktop table, tablet layout, and touch-friendly phone layout with scrolling opponents and hand
 - Responsive card scaling based on viewport width and height, with larger hand cards, property tiles, and draw/discard previews on 1080p, 1440p, and 4K displays
+- Hand cards fan out with a slight vertical stagger and overlap when you hold six or more, so the cards stay large while the whole hand fits
 - Global UI readability scale with larger body text, labels, buttons, player information, activity entries, and dialog copy
 - Property cards use full names, distinct icons, color bands, and labeled rent ladders; wildcards have a dedicated visual treatment
 - Payment suggestions choose an exact or minimally sufficient table-card combination instead of greedily overpaying

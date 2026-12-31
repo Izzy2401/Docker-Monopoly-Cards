@@ -279,6 +279,26 @@ describe('steals and Just Say No', () => {
     expect(next.interaction?.type).toBe('payment');
     expect(next.queuedInteractions).toHaveLength(1);
   });
+
+  it('charges $2M per opponent with It’s My Birthday', () => {
+    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }]);
+    game.phase = 'action';
+    game.players.forEach((p) => { p.hand = []; });
+    game.players[0].hand.push(action('birthday'));
+    const next = playDebtOrBirthday(game, game.players[0].hand[0].id);
+    expect(next.interaction).toMatchObject({ type: 'payment', amount: 2 });
+  });
+
+  it('charges $5M with Debt Collector', () => {
+    const game = gameWith([{ hand: [action('debt')] }]);
+    const next = playDebtOrBirthday(game, game.players[0].hand[0].id, 'player-1');
+    expect(next.interaction).toMatchObject({ type: 'payment', amount: 5 });
+  });
+
+  it('uses the printed bank value of It’s My Birthday', () => {
+    const birthday = createDeck().find((c) => c.action === 'birthday')!;
+    expect(birthday.value).toBe(2);
+  });
 });
 
 describe('computer games', () => {

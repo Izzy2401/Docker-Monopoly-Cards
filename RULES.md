@@ -33,6 +33,7 @@ Deal House therefore uses **three Forced Deals and two Hotels**, together with t
 ## Additional community rules implemented
 
 - Two-color rent charges every opponent; multicolor wild rent targets one chosen opponent.
+- Debt Collector collects $5M from one player; It’s My Birthday collects $2M from every other player. Each card’s bank value matches its print ($3M and $2M).
 - Just Say No can cancel a Just Say No, repeatedly, without using one of the turn’s three plays.
 - Rent and Double the Rent each consume a play.
 - Rent cards carry cash value (two-color $1M, wild $3M) and may be banked like money; only property cards are barred from the Bank.
