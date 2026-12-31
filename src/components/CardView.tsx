@@ -107,7 +107,7 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
         {cards.map((card, index) => {
           const mini = <>
             <span className="property-mini-icon">{card.colors.length > 1 ? <Sparkles size={compact ? 11 : 14} /> : <PropertyIcon color={color} size={compact ? 11 : 14} />}</span>
-            <span className="property-mini-name">{card.colors.length > 1 ? 'WILD' : info.name}</span>
+            <span className="property-mini-name">{info.name}</span>
             <span className="property-mini-value">{card.value > 0 ? `$${card.value}` : '—'}</span>
           </>;
           const style = { '--i': index, '--property': info.color } as React.CSSProperties;

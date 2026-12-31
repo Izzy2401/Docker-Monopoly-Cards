@@ -51,6 +51,7 @@ export type Interaction =
       debtorId: string;
       amount: number;
       source: 'rent' | 'debt' | 'birthday';
+      color?: PropertyColor;
       noCount: number;
       description: string;
     }

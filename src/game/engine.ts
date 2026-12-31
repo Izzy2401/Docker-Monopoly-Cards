@@ -1,4 +1,4 @@
-import { COLOR_ORDER, PROPERTIES, createDeck } from './constants';
+import { ACTION_INFO, COLOR_ORDER, PROPERTIES, createDeck } from './constants';
 import type { Card, GameState, Interaction, PlayerSetup, PropertyColor } from './types';
 
 export class GameError extends Error {}
@@ -36,6 +36,29 @@ function removeFromHand(p: GameState['players'][number], cardId: string): Card {
   const index = p.hand.findIndex((card) => card.id === cardId);
   if (index < 0) throw new GameError('Card is not in hand.');
   return p.hand.splice(index, 1)[0];
+}
+
+export function possessive(name: string): string {
+  return name.trim().toLowerCase() === 'you' ? 'Your' : `${name}’s`;
+}
+
+// Keeps the log readable when the local player is named "You".
+function verbFor(name: string, third: string, second: string): string {
+  return name.trim().toLowerCase() === 'you' ? second : third;
+}
+
+export function interactionLabel(interaction: Interaction, state: GameState): string {
+  const name = (id: string) => state.players.find((p) => p.id === id)?.name ?? 'Someone';
+  if (interaction.type === 'payment') {
+    const source = interaction.source === 'debt'
+      ? 'Debt Collector demand'
+      : interaction.source === 'birthday'
+        ? 'It’s My Birthday demand'
+        : `${interaction.color ? PROPERTIES[interaction.color].name : 'property'} rent demand`;
+    return `${possessive(name(interaction.creditorId))} ${source} of $${interaction.amount}M`;
+  }
+  const action = interaction.mode === 'full' ? 'dealbreaker' : interaction.mode === 'sly' ? 'sly' : 'forced';
+  return `${possessive(name(interaction.actorId))} ${ACTION_INFO[action].name} on ${PROPERTIES[interaction.color].name}`;
 }
 
 function ensurePlay(state: GameState, _card: Card) {
@@ -278,8 +301,8 @@ export function sendRent(state: GameState): GameState {
     : [player(next, proposal.targetId)];
   const interactions: Interaction[] = targets.map((target) => ({
     type: 'payment', creditorId: p.id, debtorId: target.id, amount,
-    source: 'rent', noCount: 0,
-    description: `${p.name} charges $${amount}M ${PROPERTIES[proposal.color].name} rent${extra ? ' (doubled)' : ''}${proposal.targetId === 'all' ? ' to everyone' : ` to ${target.name}`}.`,
+    source: 'rent', color: proposal.color, noCount: 0,
+    description: `${p.name} ${verbFor(p.name, 'charges', 'charge')} $${amount}M ${PROPERTIES[proposal.color].name} rent${extra ? ' (doubled)' : ''}${proposal.targetId === 'all' ? ' to everyone' : ` to ${target.name}`}.`,
   }));
   next.interaction = interactions.shift();
   next.queuedInteractions = interactions;
@@ -304,7 +327,7 @@ export function playDebtOrBirthday(state: GameState, cardId: string, targetId?: 
   const interactions: Interaction[] = targets.map((target) => ({
     type: 'payment', creditorId: p.id, debtorId: target.id,
     amount, source: card.action === 'debt' ? 'debt' : 'birthday', noCount: 0,
-    description: `${p.name} collects $${amount}M from ${target.name} with ${card.name}.`,
+    description: `${p.name} ${verbFor(p.name, 'collects', 'collect')} $${amount}M from ${target.name} with ${card.name}.`,
   }));
   next.interaction = interactions.shift();
   next.queuedInteractions = interactions;
@@ -336,8 +359,8 @@ export function playSteal(state: GameState, cardId: string, targetId: string, co
   next.discard.push(card);
   consumePlay(next);
   const description = card.action === 'forced'
-    ? `${actor.name} forces a property swap with ${target.name}.`
-    : `${actor.name} plays ${card.name} against ${target.name}’s ${PROPERTIES[color].name} set.`;
+    ? `${actor.name} ${verbFor(actor.name, 'forces', 'force')} a property swap with ${target.name}.`
+    : `${actor.name} ${verbFor(actor.name, 'plays', 'play')} ${card.name} against ${target.name}’s ${PROPERTIES[color].name} set.`;
   next.interaction = {
     type: 'takeProperty', actorId: actor.id, targetId: target.id, color, cardIds,
     mode: card.action === 'dealbreaker' ? 'full' : card.action === 'sly' ? 'sly' : 'forced', exchangeCardId, noCount: 0, description,
@@ -360,11 +383,18 @@ export function playJustSayNo(state: GameState, playerId: string): GameState {
   const p = player(next, playerId);
   const card = p.hand.find((c) => c.action === 'justsayno');
   if (!card) throw new GameError('You do not have Just Say No in hand.');
+  const before = next.interaction.noCount;
+  const previousNoPlayer = before % 2 === 1
+    ? interactionRespondent({ ...next, interaction: { ...next.interaction, noCount: Math.max(0, before - 1) } })
+    : undefined;
   removeFromHand(p, card.id);
   next.discard.push(card);
   next.interaction.noCount++;
-  const other = state.interaction && interactionRespondent({ ...state, interaction: { ...state.interaction, noCount: state.interaction.noCount + 1 } });
-  log(next, `${p.name} played Just Say No. ${other ? player(next, other).name : 'The other player'} may counter.`, 'bad');
+  const cancelling = previousNoPlayer
+    ? `${possessive(player(next, previousNoPlayer).name)} Just Say No`
+    : interactionLabel(next.interaction, next);
+  const other = interactionRespondent(next);
+  log(next, `${p.name} played Just Say No, cancelling ${cancelling}. ${other ? player(next, other).name : 'The other player'} may counter.`, 'bad');
   return next;
 }
 
@@ -433,7 +463,8 @@ export function allowAction(state: GameState): GameState {
   const interaction = next.interaction;
   if (!interaction) throw new GameError('There is no action to allow.');
   if (interaction.noCount % 2 === 1) {
-    log(next, `${player(next, interaction.type === 'payment' ? interaction.creditorId : interaction.actorId).name} accepted the cancellation.`, 'bad');
+    const actorName = player(next, interaction.type === 'payment' ? interaction.creditorId : interaction.actorId).name;
+    log(next, `${actorName} accepted the cancellation — ${interactionLabel(interaction, next)} is void.`, 'bad');
     next.interaction = undefined;
     if (next.queuedInteractions?.length) next.interaction = next.queuedInteractions.shift();
     return next;
