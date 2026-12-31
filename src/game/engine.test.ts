@@ -244,6 +244,8 @@ describe('properties and rent', () => {
     expect(next.players[1].properties).toHaveLength(0);
     expect(next.players[0].properties.find((s) => s.color === 'red')?.cards[0].id).toBe(red.id);
     expect(next.players[0].bank.some((c) => c.id === red.id)).toBe(false);
+    expect(next.lastTransfers).toEqual([{ cardIds: [red.id], fromId: 'player-1', toId: 'player-0', kind: 'pay' }]);
+    expect(next.transferSeq).toBe(1);
   });
 
   it('moves a wildcard between legal sets without using a play', () => {
@@ -326,6 +328,11 @@ describe('steals and Just Say No', () => {
     next = allowAction(next);
     expect(next.players[0].properties.find((s) => s.color === 'yellow')?.cards[0].id).toBe(theirs.id);
     expect(next.players[1].properties.find((s) => s.color === 'red')?.cards[0].id).toBe(own.id);
+    expect(next.lastTransfers).toEqual([
+      { cardIds: [theirs.id], fromId: 'player-1', toId: 'player-0', kind: 'steal' },
+      { cardIds: [own.id], fromId: 'player-0', toId: 'player-1', kind: 'swap' },
+    ]);
+    expect(next.transferSeq).toBe(1);
   });
 
   it('queues every birthday payment', () => {

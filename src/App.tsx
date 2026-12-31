@@ -2,6 +2,7 @@ import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleHelp, F
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionDialog, RentDialog, WildcardDialog } from './components/ActionDialog';
 import { CardBack, CardView } from './components/CardView';
+import { CardTransfer } from './components/CardTransfer';
 import { ActivityLog, CenterPile, PlayerSeat, PlayerTable } from './components/GameBoard';
 import { InteractionDialog } from './components/InteractionDialog';
 import { SoundButton } from './components/SoundButton';
@@ -251,6 +252,7 @@ export default function App() {
         <div className="header-actions"><div className="layout-switch" role="group" aria-label="Table layout"><button className={tableLayout === 'arena' ? 'layout-active' : ''} aria-pressed={tableLayout === 'arena'} onClick={() => chooseLayout('arena')} title="Arena layout"><LayoutGrid size={15} /><span>Arena</span></button><button className={tableLayout === 'focus' ? 'layout-active' : ''} aria-pressed={tableLayout === 'focus'} onClick={() => chooseLayout('focus')} title="Focus layout"><Focus size={15} /><span>Focus</span></button></div><button className={`icon-text-button ${activityOpen ? 'layout-active' : ''}`} aria-pressed={activityOpen} onClick={() => setActivityOpen((open) => !open)}><Activity size={16} /><span>Activity</span></button><SoundButton dark />{onlineMode && online.room && online.room.hostId === online.playerId && <button className="icon-text-button" onClick={() => online.setPrivacy(!online.room?.isPrivate)}>{online.room.isPrivate ? <Lock size={16} /> : <Globe size={16} />}<span>{online.room.isPrivate ? 'Private' : 'Public'}</span></button>}<button className="icon-text-button" onClick={() => setRulesOpen(true)}><BookOpen size={17} /><span>Rules</span></button><button className="icon-text-button" onClick={restart} aria-label="New game"><RotateCcw size={17} /><span>New game</span></button></div>
       </header>
       {actionNotice && !game.winnerId && <div className="action-notice" role="status" aria-live="polite" aria-atomic="true" key={game.lastEvent}><span>{actionNotice}</span></div>}
+      <CardTransfer game={game} />
 
       <main className="game-layout">
         <div className="table-column">

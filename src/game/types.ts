@@ -82,6 +82,10 @@ export interface GameState {
   winnerId?: string;
   log: LogEntry[];
   lastEvent?: string;
+  /** Set whenever cards change hands, so the table can animate the move. */
+  lastTransfers?: Array<{ cardIds: string[]; fromId: string; toId: string; kind: 'steal' | 'swap' | 'pay' }>;
+  /** Bumped on every transfer so the UI animates each move exactly once. */
+  transferSeq?: number;
 }
 
 export interface PlayerSetup {
