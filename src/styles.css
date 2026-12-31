@@ -227,24 +227,25 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 
 /* Game shell */
 .game-screen {
-  /* Card scale follows the available display, not a single laptop breakpoint. */
-  --hand-w: clamp(178px, min(17vw, 27vh), 440px);
+  /* Card scale follows the available display, not a single laptop breakpoint.
+     Sized for 1080p/1440p reading distance without swallowing the table. */
+  --hand-w: clamp(140px, min(13vw, 20vh), 300px);
   --hand-h: calc(var(--hand-w) * 1.4);
   --hand-stagger: 2px;
   --hand-overlap: 0;
-  --hand-title: clamp(20px, 1.15vw, 32px);
-  --hand-caption: clamp(10px, .65vw, 15px);
-  --hand-money: clamp(46px, 2.8vw, 76px);
-  --hand-rent: clamp(34px, 2.1vw, 58px);
-  --hand-icon: clamp(32px, 2.4vw, 56px);
-  --hand-symbol: clamp(52px, 3.5vw, 90px);
-  --hand-footer: clamp(20px, 1.3vw, 34px);
-  --band-h: clamp(18px, 1.4vw, 28px);
-  --mini-w: clamp(44px, 3.4vw, 74px);
+  --hand-title: clamp(15px, .95vw, 22px);
+  --hand-caption: clamp(9px, .58vw, 12px);
+  --hand-money: clamp(32px, 2.2vw, 50px);
+  --hand-rent: clamp(24px, 1.7vw, 40px);
+  --hand-icon: clamp(24px, 1.9vw, 40px);
+  --hand-symbol: clamp(38px, 2.8vw, 62px);
+  --hand-footer: clamp(15px, 1vw, 22px);
+  --band-h: clamp(13px, 1.05vw, 20px);
+  --mini-w: clamp(34px, 2.8vw, 54px);
   --mini-h: calc(var(--mini-w) * 1.2);
-  --mini-title: clamp(10px, .72vw, 16px);
-  --mini-value: clamp(8px, .52vw, 12px);
-  --small-w: clamp(88px, 6.2vw, 146px);
+  --mini-title: clamp(9px, .62vw, 13px);
+  --mini-value: clamp(7px, .44vw, 10px);
+  --small-w: clamp(70px, 5.2vw, 112px);
   --small-h: calc(var(--small-w) * 1.42);
   height: 100vh; height: 100dvh; min-height: 650px; overflow: hidden; background: radial-gradient(circle at 45% 25%, #254638, #13271f 75%); color: var(--cream); display: flex; flex-direction: column;
 }
@@ -972,19 +973,19 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 @media (max-width: 780px) {
   .game-screen {
     min-height: 100vh; min-height: 100dvh;
-    --hand-w: clamp(150px, 42vw, 200px);
-    --hand-title: clamp(16px, 4vw, 21px);
-    --hand-caption: clamp(10px, 2.4vw, 13px);
-    --hand-money: clamp(42px, 11vw, 58px);
-    --hand-rent: clamp(30px, 8vw, 44px);
-    --hand-icon: clamp(30px, 8vw, 44px);
-    --hand-symbol: clamp(48px, 13vw, 70px);
-    --hand-footer: clamp(18px, 5vw, 24px);
-    --band-h: clamp(14px, 4vw, 22px);
-    --mini-w: clamp(38px, 10vw, 50px);
-    --mini-title: clamp(10px, 2.5vw, 13px);
-    --mini-value: clamp(8px, 2vw, 10px);
-    --small-w: clamp(88px, 24vw, 118px);
+    --hand-w: clamp(140px, 40vw, 186px);
+    --hand-title: clamp(15px, 3.6vw, 19px);
+    --hand-caption: clamp(9px, 2.2vw, 12px);
+    --hand-money: clamp(34px, 9.5vw, 48px);
+    --hand-rent: clamp(25px, 6.8vw, 38px);
+    --hand-icon: clamp(24px, 6.8vw, 38px);
+    --hand-symbol: clamp(40px, 11.5vw, 58px);
+    --hand-footer: clamp(15px, 4.2vw, 21px);
+    --band-h: clamp(12px, 3.4vw, 19px);
+    --mini-w: clamp(34px, 9vw, 46px);
+    --mini-title: clamp(9px, 2.2vw, 12px);
+    --mini-value: clamp(7px, 1.8vw, 9px);
+    --small-w: clamp(76px, 21vw, 102px);
   }
   .game-header { height: 60px; }
   .game-round strong { font-size: 12px; }
@@ -1024,9 +1025,9 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 
 @media (max-width: 430px) {
   .game-screen {
-    --hand-w: clamp(150px, 42vw, 176px);
-    --hand-symbol: clamp(48px, 13vw, 58px);
-    --mini-w: clamp(38px, 10vw, 44px);
+    --hand-w: clamp(128px, 38vw, 162px);
+    --hand-symbol: clamp(38px, 11vw, 50px);
+    --mini-w: clamp(32px, 8.6vw, 40px);
   }
   .hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); }
   .card-fan { transform: scale(.64); }
@@ -1099,33 +1100,33 @@ button.game-card:hover:not(:disabled) { transition-duration: .25s; }
   .layout-focus .hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); }
 }
 
-/* Global readability scale: the table should not depend on 8–13px UI text. */
+/* Global readability scale: larger than the old 8–13px UI, but proportionate. */
 :root {
-  --ui-body: clamp(17px, 1.15vw, 24px);
-  --ui-small: clamp(14px, 1vw, 20px);
-  --ui-label: clamp(13px, .85vw, 18px);
-  --ui-title: clamp(30px, 2vw, 44px);
-  --ui-dialog-title: clamp(34px, 2.2vw, 48px);
+  --ui-body: clamp(14px, .85vw, 17px);
+  --ui-small: clamp(11.5px, .72vw, 13.5px);
+  --ui-label: clamp(10.5px, .64vw, 12.5px);
+  --ui-title: clamp(21px, 1.4vw, 28px);
+  --ui-dialog-title: clamp(23px, 1.55vw, 30px);
 }
 .game-screen, .online-page, .landing-page { font-size: var(--ui-body); }
 .eyebrow, .field-label, .local-badge, .turn-phase, .play-pips > span, .play-pips b,
 .activity-log .panel-heading, .turn-indicator, .opponent-kicker, .pile-column > span,
 .online-room-chip { font-size: var(--ui-label); }
 .eyebrow, .field-label { letter-spacing: 1px; }
-.text-input { height: 48px; font-size: var(--ui-body); }
-.segmented-control button { height: 40px; font-size: var(--ui-body); }
-.primary-button, .secondary-button { min-height: 48px; font-size: var(--ui-body); }
-.start-button { height: 52px; font-size: var(--ui-body); }
-.icon-text-button { height: 40px; padding: 0 12px; font-size: var(--ui-small); }
-.icon-text-button svg { width: 18px; height: 18px; }
-.primary-button svg, .secondary-button svg { width: 20px; height: 20px; }
-.layout-switch button { padding: 7px 10px; font-size: var(--ui-small); }
-.lobby-item .primary-button { min-height: 44px; font-size: var(--ui-small); }
-.choice-button { min-height: 60px; }
-.target-player-button { min-height: 52px; }
+.text-input { height: 42px; font-size: var(--ui-body); }
+.segmented-control button { height: 34px; font-size: var(--ui-body); }
+.primary-button, .secondary-button { min-height: 40px; font-size: var(--ui-body); }
+.start-button { height: 46px; font-size: var(--ui-body); }
+.icon-text-button { height: 34px; padding: 0 10px; font-size: var(--ui-small); }
+.icon-text-button svg { width: 15px; height: 15px; }
+.primary-button svg, .secondary-button svg { width: 17px; height: 17px; }
+.layout-switch button { padding: 6px 9px; font-size: var(--ui-small); }
+.lobby-item .primary-button { min-height: 38px; font-size: var(--ui-small); }
+.choice-button { min-height: 50px; }
+.target-player-button { min-height: 44px; }
 
 /* Cards and compact table artifacts */
-.card-body strong { font-size: clamp(18px, 1vw, 22px); }
+.card-body strong { font-size: clamp(15px, .85vw, 19px); }
 .card-caption { font-size: var(--ui-label); }
 .card-footer { font-size: var(--ui-label); }
 .rent-ladder-label { font-size: var(--ui-label); }
@@ -1136,40 +1137,40 @@ button.game-card:hover:not(:disabled) { transition-duration: .25s; }
 .center-pile .card-small .card-caption { font-size: var(--ui-label); }
 .payment-card .card-small .card-body strong { font-size: var(--ui-label); }
 .payment-card > span { font-size: var(--ui-small); }
-.hand-cards .card-corner { font-size: clamp(14px, .9vw, 18px); }
-.hand-cards .card-caption { font-size: clamp(13px, .85vw, 17px); }
-.hand-cards .rent-step { font-size: clamp(13px, .8vw, 16px); }
-.hand-cards .rent-ladder-label { font-size: clamp(12px, .75vw, 15px); }
-.hand-cards .card-footer { font-size: clamp(11px, .65vw, 14px); }
-.property-mini-name { font-size: .82em; }
+.hand-cards .card-corner { font-size: clamp(11px, .72vw, 14px); }
+.hand-cards .card-caption { font-size: clamp(10px, .66vw, 13px); }
+.hand-cards .rent-step { font-size: clamp(10px, .62vw, 13px); }
+.hand-cards .rent-ladder-label { font-size: clamp(9px, .58vw, 12px); }
+.hand-cards .card-footer { font-size: clamp(9px, .5vw, 12px); }
+.property-mini-name { font-size: .8em; }
 .property-group-title span { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-.game-screen { --mini-title: clamp(13px, .95vw, 20px); --mini-value: clamp(11px, .75vw, 16px); }
+.game-screen { --mini-title: clamp(9px, .62vw, 13px); --mini-value: clamp(7px, .44vw, 10px); }
 
 /* Game header, turn information, and activity */
-.game-header { height: 78px; }
-.game-header .brand { font-size: 20px; }
-.game-round { gap: 12px; font-size: var(--ui-small); }
+.game-header { height: 66px; }
+.game-header .brand { font-size: 17px; }
+.game-round { gap: 10px; font-size: var(--ui-small); }
 .game-round strong { font-size: var(--ui-body); }
 .game-round span:first-child { font-size: var(--ui-label); }
-.action-notice > span { padding: 13px 20px; font-size: var(--ui-body); }
-.turn-panel { padding: 18px; }
-.turn-panel h2 { margin: 13px 0 9px; font-size: var(--ui-title); }
-.turn-panel > p { min-height: 48px; margin-bottom: 16px; font-size: var(--ui-body); }
+.action-notice > span { padding: 11px 17px; font-size: var(--ui-body); }
+.turn-panel { padding: 14px; }
+.turn-panel h2 { margin: 10px 0 7px; font-size: var(--ui-title); }
+.turn-panel > p { min-height: 38px; margin-bottom: 12px; font-size: var(--ui-body); }
 .activity-log { overflow-y: auto; }
-.log-entry { margin-bottom: 12px; font-size: var(--ui-body); line-height: 1.55; }
+.log-entry { margin-bottom: 9px; font-size: var(--ui-body); line-height: 1.5; }
 .hand-dock-heading .eyebrow, .hand-dock-heading strong, .hand-hint { font-size: var(--ui-small); }
 .discard-counter, .hand-covered span { font-size: var(--ui-body); }
 .pile-column > span { font-size: var(--ui-label); }
 
 /* Opponents, properties, bank, and the current table */
-.player-seat { padding: 16px; }
+.player-seat { padding: 12px; }
 .player-seat-header strong, .bank-display strong { font-size: var(--ui-body); }
 .player-seat-header div span, .player-stats, .property-group-title,
 .property-group-title b, .empty-properties, .bank-display, .bank-card-values span { font-size: var(--ui-small); }
-.player-stats { flex-wrap: wrap; gap: 8px 12px; }
+.player-stats { flex-wrap: wrap; gap: 6px 10px; }
 .bank-display, .bank-card-values { flex-wrap: wrap; }
-.player-table-heading h2 { font-size: clamp(30px, 2vw, 40px); }
-.set-score strong { font-size: clamp(40px, 2.8vw, 54px); }
+.player-table-heading h2 { font-size: clamp(22px, 1.5vw, 30px); }
+.set-score strong { font-size: clamp(30px, 2.1vw, 42px); }
 .set-score span, .wildcard-hint, .table-empty > span { font-size: var(--ui-small); }
 .table-empty strong { font-size: var(--ui-body); }
 .property-group-title { gap: 7px; }
@@ -1196,21 +1197,21 @@ button.game-card:hover:not(:disabled) { transition-duration: .25s; }
 .online-form-card > h2, .lobby-browser-heading h2 { font-size: var(--ui-title); }
 .privacy-switch strong, .lobby-item-info strong, .room-player strong { font-size: var(--ui-body); }
 .privacy-switch small { font-size: var(--ui-small); }
-.room-code-card > strong { font-size: clamp(34px, 2.5vw, 48px); }
+.room-code-card > strong { font-size: clamp(26px, 1.9vw, 36px); }
 .chat-message > p { line-height: 1.55; }
 
 /* Keep the landing and setup surfaces consistent with the game. */
-.hero-description { font-size: 18px; }
+.hero-description { font-size: 16px; }
 .hero-features span, .mode-card small, .setup-footnote { font-size: var(--ui-small); }
 .mode-card strong { font-size: var(--ui-body); }
-.setup-panel h2 { font-size: 30px; }
+.setup-panel h2 { font-size: 26px; }
 
 @media (max-width: 780px) {
-  .game-header { height: 64px; }
-  .game-screen { --hand-h: calc(var(--hand-w) * 1.6); --mini-title: clamp(12px, 3vw, 16px); --mini-value: clamp(10px, 2.4vw, 13px); }
+  .game-header { height: 58px; }
+  .game-screen { --hand-h: calc(var(--hand-w) * 1.6); --mini-title: clamp(9px, 2.6vw, 13px); --mini-value: clamp(7px, 2vw, 10px); }
   .action-notice > span { font-size: var(--ui-small); }
-  .player-table-heading h2 { font-size: clamp(27px, 7vw, 34px); }
-  .action-dialog-content h2, .interaction-dialog h2, .rules-dialog h2 { font-size: clamp(29px, 8vw, 36px); }
+  .player-table-heading h2 { font-size: clamp(21px, 6vw, 27px); }
+  .action-dialog-content h2, .interaction-dialog h2, .rules-dialog h2 { font-size: clamp(23px, 6.5vw, 29px); }
 }
 
 @media (min-width: 781px) and (max-height: 850px) {
