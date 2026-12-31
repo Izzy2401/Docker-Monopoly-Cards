@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACTION_INFO, COLOR_ORDER, createDeck } from './constants';
 import {
-  allowAction, bankCard, completeSets, createGame, discardForLimit, drawTurnCards, endTurn,
+  advanceTurn, allowAction, bankCard, completeSets, createGame, discardForLimit, drawTurnCards, endTurn,
   payInteraction, playDebtOrBirthday, playImprovement, playJustSayNo, playPassGo, playProperty,
   playSteal, payableCards, reassignWildcard, rentAmount, sendRent, startRent, suggestedPayment, toggleRentDouble,
 } from './engine';
@@ -23,10 +23,11 @@ function rent(colors: PropertyColor[]) { return card('rent', 'Rent', 0, colors);
 function action(name: keyof typeof ACTION_INFO) {
   return card('action', ACTION_INFO[name].name, ACTION_INFO[name].value, [], name);
 }
+const zeroRng = () => 0; // deterministic: player 0 always opens
 function gameWith(overrides?: Partial<Player>[]): GameState {
   const state = createGame([
     { name: 'You', isBot: false }, { name: 'Maya', isBot: false },
-  ]);
+  ], zeroRng);
   state.phase = 'action';
   state.players.forEach((player, index) => {
     Object.assign(player, { hand: [], bank: [], properties: [] }, overrides?.[index]);
@@ -50,22 +51,48 @@ describe('deck and turn structure', () => {
   });
 
   it('deals five cards and draws two at the start of a turn', () => {
-    const game = createGame([{ name: 'A', isBot: true }, { name: 'B', isBot: true }]);
+    const game = createGame([{ name: 'A', isBot: true }, { name: 'B', isBot: true }], zeroRng);
     expect(game.players.map((p) => p.hand.length)).toEqual([5, 5]);
     expect(game.deck).toHaveLength(96);
     expect(drawTurnCards(game).players[0].hand).toHaveLength(7);
   });
 
   it('supports five players and draws five after starting with an empty hand', () => {
-    const game = createGame(Array.from({ length: 5 }, (_, index) => ({ name: `P${index}`, isBot: true })));
+    const game = createGame(Array.from({ length: 5 }, (_, index) => ({ name: `P${index}`, isBot: true })), zeroRng);
     expect(game.deck).toHaveLength(81);
     game.players[0].hand = [];
     expect(drawTurnCards(game).players[0].hand).toHaveLength(5);
     expect(() => createGame(Array.from({ length: 6 }, (_, index) => ({ name: `P${index}`, isBot: true })))).toThrow();
   });
 
+  it('opens with a randomly chosen player', () => {
+    const setups = Array.from({ length: 3 }, (_, index) => ({ name: `P${index}`, isBot: true }));
+    const starters = new Set(Array.from({ length: 60 }, () => createGame(setups).firstPlayer));
+    expect(starters).toEqual(new Set([0, 1, 2]));
+    const game = createGame(setups, () => 0.99);
+    expect(game.firstPlayer).toBe(2);
+    expect(game.currentPlayer).toBe(2);
+    expect(game.lastEvent).toContain('P2 opens the game');
+    expect(game.log[game.log.length - 1].text).toContain('P2 opens the game');
+  });
+
+  it('closes a round when play returns to the opening player', () => {
+    let game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }], () => 0.99);
+    expect(game.firstPlayer).toBe(2);
+    expect(game.turn).toBe(1);
+    game = advanceTurn(game);
+    expect(game.currentPlayer).toBe(0);
+    expect(game.turn).toBe(1);
+    game = advanceTurn(game);
+    expect(game.currentPlayer).toBe(1);
+    expect(game.turn).toBe(1);
+    game = advanceTurn(game);
+    expect(game.currentPlayer).toBe(2);
+    expect(game.turn).toBe(2);
+  });
+
   it('rejects a command submitted by the wrong player', () => {
-    const game = drawTurnCards(createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }]));
+    const game = drawTurnCards(createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }], zeroRng));
     expect(() => executeCommand(game, { type: 'end_turn' }, 'player-1')).toThrow('not your turn');
     expect(executeCommand(game, { type: 'end_turn' }, 'player-0').currentPlayer).toBe(1);
   });
@@ -230,7 +257,7 @@ describe('properties and rent', () => {
   });
 
   it('queues a two-color rent demand for every opponent', () => {
-    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }]);
+    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }], zeroRng);
     game.phase = 'action';
     game.players.forEach((p) => { p.hand = []; });
     const card = rent(['red', 'yellow']);
@@ -302,7 +329,7 @@ describe('steals and Just Say No', () => {
   });
 
   it('queues every birthday payment', () => {
-    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }]);
+    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }], zeroRng);
     game.phase = 'action';
     game.players.forEach((p) => { p.hand = []; });
     game.players[0].hand.push(action('birthday'));
@@ -312,7 +339,7 @@ describe('steals and Just Say No', () => {
   });
 
   it('charges $2M per opponent with It’s My Birthday', () => {
-    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }]);
+    const game = createGame([{ name: 'A', isBot: false }, { name: 'B', isBot: false }, { name: 'C', isBot: false }], zeroRng);
     game.phase = 'action';
     game.players.forEach((p) => { p.hand = []; });
     game.players[0].hand.push(action('birthday'));
