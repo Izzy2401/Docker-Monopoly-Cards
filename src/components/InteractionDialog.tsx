@@ -88,7 +88,7 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
               {availableTotal >= interaction.amount && <button className="secondary-button" onClick={() => setSelected(suggestion)}>Use minimum</button>}
             </div>
             <div className="payment-card-grid">
-              {available.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />} ${card.value}M</span></button>)}
+              {available.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} title={`${card.name} · $${card.value}M`} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />}{card.kind === 'action' ? `${card.name} · ` : ''}${card.value}M</span></button>)}
             </div>
             <button className="primary-button full-button" disabled={!enough} onClick={() => onAction({ type: 'pay', cardIds: selected })}><HandCoins size={18} /> Pay ${selectedTotal}M{currentOverpay > 0 ? ` · overpay $${currentOverpay}M` : ''}</button>
           </div>
