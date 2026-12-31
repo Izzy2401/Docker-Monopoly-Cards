@@ -62,7 +62,8 @@ export function CardView({ card, selected, small, onClick, disabled, className =
       {card.kind === 'property' && card.colors.map((color, index) => (
         <span className="property-band" key={color} style={{ background: PROPERTIES[color].color, '--band-index': index } as React.CSSProperties} />
       ))}
-      {card.kind !== 'rent' && <div className="card-corner">{card.value > 0 ? `${card.value}M` : '—'}</div>}
+      {/* Rent cards print a bank value too, so every card shows its $XM. */}
+      <div className="card-corner">{card.value > 0 ? `${card.value}M` : '—'}</div>
       <div className="card-body">
         {card.kind === 'property' && (
           <>
