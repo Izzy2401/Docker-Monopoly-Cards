@@ -72,6 +72,7 @@ export interface GameState {
   deck: Card[];
   discard: Card[];
   currentPlayer: number;
+  firstPlayer: number;
   phase: Phase;
   playsUsed: number;
   turn: number;

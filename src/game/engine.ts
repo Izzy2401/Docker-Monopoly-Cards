@@ -78,11 +78,13 @@ export function createGame(setups: PlayerSetup[], rng: () => number = Math.rando
     bank: [],
     properties: [],
   }));
+  // Who opens is drawn at random, so the human is not always first.
+  const firstPlayer = Math.floor(rng() * players.length);
   const state: GameState = {
-    players, deck, discard: [], currentPlayer: 0, phase: 'draw', playsUsed: 0,
-    turn: 1, log: [], lastEvent: `${players[0].name}, draw two cards to begin.`,
+    players, deck, discard: [], currentPlayer: firstPlayer, firstPlayer, phase: 'draw', playsUsed: 0,
+    turn: 1, log: [], lastEvent: '',
   };
-  log(state, 'The cards are dealt. Three complete sets win the game.', 'good');
+  log(state, `The cards are dealt. ${players[firstPlayer].name} opens the game. Three complete sets win.`, 'good');
   return state;
 }
 
@@ -578,7 +580,8 @@ export function endTurn(state: GameState): GameState {
 export function advanceTurn(state: GameState): GameState {
   const next = clone(state);
   next.currentPlayer = (next.currentPlayer + 1) % next.players.length;
-  if (next.currentPlayer === 0) next.turn++;
+  // A round closes when play returns to whoever opened the game.
+  if (next.currentPlayer === next.firstPlayer) next.turn++;
   next.phase = 'draw';
   next.playsUsed = 0;
   next.rentProposal = undefined;
