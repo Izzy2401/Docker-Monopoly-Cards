@@ -7,7 +7,7 @@ import {
   playSteal, payableCards, reassignWildcard, rentAmount, sendRent, startRent, suggestedPayment, toggleRentDouble,
 } from './engine';
 import { runBotStep } from './ai';
-import { DEFAULT_SETTINGS, SAY_NO_CHANCE, STEAL_SKIP_CHANCE, loadSettings } from '../settings';
+import { SAY_NO_CHANCE, STEAL_SKIP_CHANCE } from '../settings';
 import { executeCommand } from './commands';
 import type { Card, GameState, Player, PropertyColor } from './types';
 
@@ -532,24 +532,5 @@ describe('holdings summary', () => {
 
   it('returns empty groups rather than inventing cards', () => {
     expect(summarizeHoldings([])).toEqual({ bank: [], properties: [], actions: [] });
-  });
-});
-
-describe('opponent hand setting', () => {
-  it('reveals opponent card names by default', () => {
-    expect(DEFAULT_SETTINGS.revealOpponentHands).toBe(true);
-  });
-
-  it('reads a saved setting, and ignores a stored value of the wrong type', () => {
-    const store = new Map<string, string>();
-    (globalThis as unknown as { localStorage: unknown }).localStorage = {
-      getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => { store.set(key, value); },
-      removeItem: (key: string) => { store.delete(key); },
-    };
-    store.set('deal-house-settings', JSON.stringify({ difficulty: 'hard', botSpeed: 'fast', revealOpponentHands: false }));
-    expect(loadSettings().revealOpponentHands).toBe(false);
-    store.set('deal-house-settings', JSON.stringify({ difficulty: 'normal', botSpeed: 'normal', revealOpponentHands: 'yes' }));
-    expect(loadSettings().revealOpponentHands).toBe(true);
   });
 });

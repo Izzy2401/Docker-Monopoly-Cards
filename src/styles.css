@@ -340,11 +340,6 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .hand-cards .rent-ladder-label { font-size: calc(var(--hand-caption) * .85); }
 .hand-cards .card-back { width: calc(var(--hand-w) * .58); height: calc(var(--hand-h) * .58); margin-left: calc(var(--hand-w) * -.24); translate: 0 calc(var(--card-index, 0) * -1 * var(--hand-stagger, 0px)); z-index: calc(60 - var(--card-index, 0)); }
 .hand-cards .card-back:first-child { margin-left: 0; }
-.hand-cards .opponent-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: calc(var(--hand-w) * .62); height: calc(var(--hand-h) * .62); margin-left: calc(var(--hand-w) * -.24); padding: 6px 4px; border-radius: 7px; background: #f7f2e4; color: #4a5a4c; box-shadow: 0 3px 8px rgba(0,0,0,.22), inset 0 0 0 1px rgba(20,35,28,.14); text-align: center; translate: 0 calc(var(--card-index, 0) * -1 * var(--hand-stagger, 0px)); z-index: calc(60 - var(--card-index, 0)); }
-.hand-cards .opponent-card:first-child { margin-left: 0; }
-.hand-cards .opponent-card-icon { display: grid; place-items: center; width: 18px; height: 18px; color: #7d8a76; }
-.hand-cards .opponent-card-icon svg { width: 16px; height: 16px; }
-.hand-cards .opponent-card-name { font-size: clamp(7px, .52vw, 9px); line-height: 1.15; font-weight: 600; color: #3f5142; overflow-wrap: anywhere; }
 .hand-covered { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
 .hand-covered .card-back { margin-left: -25px; }
 .hand-covered span { color: #8d9285; font-size: 10px; margin-left: 15px; }

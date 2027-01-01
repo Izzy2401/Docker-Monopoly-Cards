@@ -4,7 +4,6 @@ import { ActionDialog, RentDialog, WildcardDialog } from './components/ActionDia
 import { CardBack, CardView } from './components/CardView';
 import { CardTransfer } from './components/CardTransfer';
 import { FinalTable } from './components/FinalTable';
-import { OpponentCard } from './components/CardView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { LeaderboardPanel } from './components/LeaderboardPanel';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -313,9 +312,7 @@ export default function App() {
       <section className={`hand-dock ${player.isBot ? 'bot-hand-dock' : ''}`}>
         <div className="hand-dock-heading"><div><span className="eyebrow">{player.isBot ? 'OPPONENT HAND' : isMyTurn ? 'YOUR HAND · YOUR TURN' : 'YOUR HAND'}</span><strong>{player.hand.length} cards</strong></div>{!player.isBot && <span className="hand-hint">{game.phase === 'discard' ? 'Select cards to discard' : 'Select a card to see what you can do'}</span>}</div>
         <div className={`hand-cards ${player.hand.length >= 6 ? 'hand-dense' : ''}`}>
-          {player.isBot ? player.hand.map((card, index) => settings.revealOpponentHands
-              ? <OpponentCard key={card.id} card={card} style={{ '--card-index': index } as React.CSSProperties} />
-              : <CardBack key={card.id} style={{ '--card-index': index } as React.CSSProperties} />) : handRevealed ? displayHand.map((card, index) => <CardView key={card.id} card={card} className="hand-card-deal" style={{ '--card-index': index } as React.CSSProperties} selected={selectedCardId === card.id} disabled={!canPlay && game.phase !== 'discard'} onClick={() => { if (game.phase === 'discard') act({ type: 'discard', cardId: card.id }); else if (canPlay) setSelectedCardId(selectedCardId === card.id ? null : card.id); }} />) : <div className="hand-covered"><CardBack /><CardBack /><CardBack /><span>Hand hidden for the next player</span></div>}
+          {player.isBot ? player.hand.map((card, index) => <CardBack key={card.id} style={{ '--card-index': index } as React.CSSProperties} />) : handRevealed ? displayHand.map((card, index) => <CardView key={card.id} card={card} className="hand-card-deal" style={{ '--card-index': index } as React.CSSProperties} selected={selectedCardId === card.id} disabled={!canPlay && game.phase !== 'discard'} onClick={() => { if (game.phase === 'discard') act({ type: 'discard', cardId: card.id }); else if (canPlay) setSelectedCardId(selectedCardId === card.id ? null : card.id); }} />) : <div className="hand-covered"><CardBack /><CardBack /><CardBack /><span>Hand hidden for the next player</span></div>}
         </div>
         {handRevealed && game.phase === 'discard' && <div className="discard-counter">Discard {player.hand.length - 7} more card{player.hand.length - 7 === 1 ? '' : 's'}</div>}
       </section>
