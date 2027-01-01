@@ -101,8 +101,10 @@ export function CardView({ card, selected, small, onClick, disabled, className =
 export function PropertyGroup({ color, cards, house, hotel, compact = false, onCardClick }: { color: keyof typeof PROPERTIES; cards: Card[]; house?: Card; hotel?: Card; compact?: boolean; onCardClick?: (card: Card) => void }) {
   const info = PROPERTIES[color];
   const full = cards.length >= info.size;
+  // --property lets the completed-set glow take the set's own colour.
+  const style = { '--property': info.color } as React.CSSProperties;
   return (
-    <div className={`property-group ${compact ? 'property-group-compact' : ''} ${full ? 'set-complete' : ''}`}>
+    <div className={`property-group ${compact ? 'property-group-compact' : ''} ${full ? 'set-complete' : ''}`} style={style}>
       <div className="property-group-title"><i style={{ background: info.color }} /><span>{info.name}</span><b>{cards.length}/{info.size}</b></div>
       <div className="property-mini-fan">
         {cards.map((card, index) => {
