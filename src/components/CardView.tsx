@@ -6,7 +6,7 @@ import type { ActionName, Card, PropertyColor } from '../game/types';
 const actionIcons: Record<ActionName, ReactNode> = {
   dealbreaker: <Swords size={30} />, sly: <Sparkles size={30} />, forced: <Repeat2 size={30} />,
   debt: <HandCoins size={30} />, birthday: <CalendarDays size={30} />, passgo: <Ticket size={30} />,
-  double: <Copy size={30} />, house: <Building2 size={30} />, hotel: <Hotel size={30} />,
+  double: <Copy size={30} />, house: <Home size={30} />, hotel: <Hotel size={30} />,
   justsayno: <OctagonX size={30} />,
 };
 
@@ -120,8 +120,8 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
             ? <button className={classes} key={card.id} style={style} onClick={() => onCardClick(card)} aria-label={`Move ${card.name}`} title={hint}>{mini}</button>
             : <div className={classes} key={card.id} style={style} title={hint}>{mini}</div>;
         })}
-        {house && <span className="improvement"><Building2 size={10} /> H</span>}
-        {hotel && <span className="improvement"><Hotel size={10} /> HT</span>}
+        {house && <span className="improvement"><Home size={11} /> H</span>}
+        {hotel && <span className="improvement"><Hotel size={11} /> HT</span>}
       </div>
       {!compact && <div className="rent-progress">{info.rent.map((_, index) => <i key={index} className={index < cards.length ? 'filled' : ''} />)}</div>}
     </div>
