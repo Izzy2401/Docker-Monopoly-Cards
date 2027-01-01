@@ -338,7 +338,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .hand-cards .action .card-body strong { font-size: calc(var(--hand-title) * .95); max-width: 95%; }
 .hand-cards .rent-step { font-size: var(--hand-caption); }
 .hand-cards .rent-ladder-label { font-size: calc(var(--hand-caption) * .85); }
-.hand-cards .card-back { width: calc(var(--hand-w) * .58); height: calc(var(--hand-h) * .58); margin-left: calc(var(--hand-w) * -.24); }
+.hand-cards .card-back { width: calc(var(--hand-w) * .58); height: calc(var(--hand-h) * .58); margin-left: calc(var(--hand-w) * -.24); translate: 0 calc(var(--card-index, 0) * -1 * var(--hand-stagger, 0px)); z-index: calc(60 - var(--card-index, 0)); }
 .hand-cards .card-back:first-child { margin-left: 0; }
 .hand-covered { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
 .hand-covered .card-back { margin-left: -25px; }
@@ -610,6 +610,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
   .hand-cards { justify-content: flex-start; min-height: calc(var(--hand-h) + 16px); padding: 8px 3px 4px; scroll-snap-type: x proximity; }
   .hand-cards.hand-dense { --hand-overlap: .18; }
   .hand-cards .game-card { translate: 0; }
+  .hand-cards .card-back { translate: 0; }
   .hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); scroll-snap-align: start; }
   .hand-cards .card-body strong { font-size: var(--hand-title); }
   .hand-cards .money-value { font-size: var(--hand-money); }
@@ -693,6 +694,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
   .hand-dock-heading { margin-bottom: 3px; }
   .hand-cards { min-height: calc(var(--hand-h) + 16px); padding-top: 7px; }
   .hand-cards .game-card { translate: 0; }
+  .hand-cards .card-back { translate: 0; }
   .hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); }
   .turn-panel { padding: 12px; }
   .turn-panel h2 { font-size: 19px; margin: 7px 0 5px; }
@@ -917,7 +919,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .hand-cards .property-symbol { width: var(--hand-symbol); height: var(--hand-symbol); }
 .hand-cards .property-band { height: var(--band-h); top: calc(var(--band-index, 0) * var(--band-h)); }
 .hand-cards .rent-ladder { margin-top: clamp(9px, .8vw, 15px); }
-.hand-cards .card-back { width: calc(var(--hand-w) * .58); height: calc(var(--hand-h) * .58); margin-left: calc(var(--hand-w) * -.24); }
+.hand-cards .card-back { width: calc(var(--hand-w) * .58); height: calc(var(--hand-h) * .58); margin-left: calc(var(--hand-w) * -.24); translate: 0 calc(var(--card-index, 0) * -1 * var(--hand-stagger, 0px)); z-index: calc(60 - var(--card-index, 0)); }
 .hand-covered span { font-size: 13px; }
 .discard-counter { font-size: 12px; }
 
