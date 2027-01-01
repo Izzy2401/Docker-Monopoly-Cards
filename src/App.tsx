@@ -39,11 +39,13 @@ function Landing({ onStart, onOnline, leaderboard, onOpenLeaderboard, onOpenSett
 }) {
   const [count, setCount] = useState(2);
   const [mode, setMode] = useState<'bots' | 'pass'>('bots');
-  const [name, setName] = useState('You');
+  const [name, setName] = useState('');
   const start = () => {
+    const playerName = name.trim();
+    if (!playerName) return;
     const setups: PlayerSetup[] = mode === 'bots'
-      ? [{ name: name || 'You', isBot: false }, ...BOT_NAMES.slice(0, count - 1).map((botName) => ({ name: botName, isBot: true }))]
-      : [name || 'You', ...BOT_NAMES.slice(0, count - 1)].map((playerName) => ({ name: playerName, isBot: false }));
+      ? [{ name: playerName, isBot: false }, ...BOT_NAMES.slice(0, count - 1).map((botName) => ({ name: botName, isBot: true }))]
+      : [playerName, ...BOT_NAMES.slice(0, count - 1)].map((entry) => ({ name: entry, isBot: false }));
     onStart(setups, mode === 'pass');
   };
   return (
@@ -59,14 +61,14 @@ function Landing({ onStart, onOnline, leaderboard, onOpenLeaderboard, onOpenSett
           <div className="setup-panel">
             <div className="setup-panel-heading"><div><span className="eyebrow">PULL UP A CHAIR</span><h2>Who’s dealing?</h2></div><span className="local-badge">LOCAL PLAY</span></div>
             <label className="field-label" htmlFor="player-name">YOUR NAME</label>
-            <input id="player-name" className="text-input" value={name} maxLength={14} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') start(); }} placeholder="Your name" />
+            <input id="player-name" className="text-input" value={name} maxLength={14} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') start(); }} placeholder="Enter your name" aria-label="Your name" />
             <label className="field-label">PLAYERS</label>
             <div className="segmented-control player-count-control">{[2, 3, 4, 5, 6, 7, 8].map((number) => <button className={count === number ? 'segment-active' : ''} key={number} onClick={() => setCount(number)}>{number}</button>)}</div>
             <div className="mode-grid">
               <button className={`mode-card ${mode === 'bots' ? 'mode-selected' : ''}`} onClick={() => setMode('bots')}><Bot size={22} /><span><strong>Play the crew</strong><small>You against computer rivals</small></span>{mode === 'bots' && <Check size={17} />}</button>
               <button className={`mode-card ${mode === 'pass' ? 'mode-selected' : ''}`} onClick={() => setMode('pass')}><Users size={22} /><span><strong>Pass & play</strong><small>Share one device</small></span>{mode === 'pass' && <Check size={17} />}</button>
             </div>
-            <button className="start-button" onClick={start}>Deal me in <ArrowRight size={20} /></button>
+            <button className="start-button" disabled={!name.trim()} onClick={start} title={!name.trim() ? 'Enter your name to start' : undefined}>Deal me in <ArrowRight size={20} /></button>
             <p className="setup-footnote">No downloads. No sign-up. Just the cards.</p>
           </div>
           <button className="leaderboard-open-button" onClick={onOpenLeaderboard}><Trophy size={16} /> Biggest wins {leaderboard.length ? `(${leaderboard.length})` : ''}</button>
@@ -313,7 +315,7 @@ export default function App() {
       {selectedCard && !game.interaction && !game.rentProposal && <ActionDialog key={selectedCard.id} game={game} card={selectedCard} onAction={act} onClose={() => setSelectedCardId(null)} />}
       {game.rentProposal && isMyTurn && <RentDialog key={`${game.rentProposal.rentCardId}-${game.rentProposal.doubleCardId ?? 'single'}`} game={game} onAction={act} onClose={() => setSelectedCardId(null)} />}
       {game.rentProposal && !isMyTurn && <div className="modal-backdrop"><section className="interaction-dialog"><span className="eyebrow">RENT IN PROGRESS</span><div className="payment-icon"><Hand size={28} /></div><h2>{turnPlayer.name} is preparing a rent demand</h2><p className="action-help">You’ll be able to pay or play Just Say No when the demand arrives.</p></section></div>}
-      {game.interaction && <InteractionDialog key={`${game.interaction.description}-${game.interaction.noCount}`} game={game} onAction={act} onlineViewerId={onlineMode ? online.playerId ?? undefined : undefined} />}
+      {game.interaction && <InteractionDialog key={`${game.interaction.description}-${game.interaction.noCount}-${game.interaction.type === 'payment' ? `${game.interaction.debtorId}:${game.interaction.creditorId}:${game.interaction.amount}:${game.interaction.source}` : game.interaction.type}`} game={game} onAction={act} onlineViewerId={onlineMode ? online.playerId ?? undefined : undefined} />}
       {handoff && !game.winnerId && <div className="handoff-overlay"><section className="handoff-dialog"><span className="handoff-icon"><Hand size={29} /></span><span className="eyebrow">PASS & PLAY</span><h2>Pass to {player.name}</h2><p>Keep the hand hidden until the device reaches its next owner.</p><button className="primary-button" onClick={() => setHandoff(false)}>Reveal my hand <ArrowRight size={18} /></button><span className="privacy-note"><ShieldCheck size={14} /> {humanCount} local players · hands stay private</span></section></div>}
       {onlineMode && game.winnerId && winnerDismissed && <div className="rematch-waiting" role="status">Waiting for the host to deal the next round…</div>}
       {game.winnerId && !winnerDismissed && <div className="modal-backdrop winner-backdrop"><div className="confetti">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ '--confetti': index } as React.CSSProperties} />)}</div><section className="winner-dialog"><span className="winner-trophy"><Trophy size={38} /></span><span className="eyebrow">THREE SETS. ONE CHAMPION.</span><h2>{game.players.find((p) => p.id === game.winnerId)?.name} wins!</h2><p>A brilliant bit of deal-making. The table is yours.</p><LeaderboardPanel entries={leaderboard} limit={3} title="BIGGEST WINS" /><div className="winner-stats">{game.players.map((p) => <div className={`winner-stat-row ${p.id === game.winnerId ? 'winner-stat-win' : ''}`} key={p.id}><b style={{ background: PLAYER_COLORS[game.players.indexOf(p)] }} /><strong>{p.name}</strong><span>{completeSets(p)} sets · {p.properties.reduce((sum, set) => sum + set.cards.length, 0)} properties · ${p.bank.reduce((sum, card) => sum + card.value, 0)}M bank</span>{p.id === game.winnerId && <Crown size={14} />}</div>)}</div>

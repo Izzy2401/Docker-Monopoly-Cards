@@ -85,10 +85,13 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
   const debtor = interaction.type === 'payment' ? game.players.find((p) => p.id === interaction.debtorId)! : undefined;
   const amount = interaction.type === 'payment' ? interaction.amount : 0;
   const [selected, setSelected] = useState<string[]>(() => debtor ? suggestedPayment(debtor, amount) : []);
-  useEffect(() => {
-    setSelected(debtor ? suggestedPayment(debtor, amount) : []);
-  }, [debtor?.id, amount, interaction.description]);
   const available = debtor ? payableCards(debtor) : [];
+  const availableIds = available.map((card) => card.id).join(',');
+  useEffect(() => {
+    // Re-suggest whenever the demand or the cards on the table change, so the list
+    // always reflects what is actually payable right now.
+    setSelected(debtor ? suggestedPayment(debtor, amount) : []);
+  }, [debtor?.id, amount, interaction.description, availableIds]);
   const excluded = debtor ? [...debtor.bank, ...debtor.properties.flatMap((set) => set.cards)].filter((card) => card.value <= 0) : [];
   const selectedTotal = available.filter((card) => selected.includes(card.id)).reduce((sum, card) => sum + cardValue(card), 0);
   const availableTotal = available.reduce((sum, card) => sum + cardValue(card), 0);
