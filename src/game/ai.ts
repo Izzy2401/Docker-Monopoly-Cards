@@ -6,6 +6,7 @@ import {
   suggestedPayment, toggleRentDouble,
 } from './engine';
 import type { Card, GameState, PropertyColor } from './types';
+import { SAY_NO_CHANCE, STEAL_SKIP_CHANCE, WEAK_TARGET_CHANCE, type Difficulty } from '../settings';
 
 function bestWildcardColor(card: Card, player: GameState['players'][number]): PropertyColor | undefined {
   // Never place a property on a set that is already complete.
@@ -23,10 +24,14 @@ function bestWildcardColor(card: Card, player: GameState['players'][number]): Pr
   })[0];
 }
 
-function chooseTarget(state: GameState, actorId: string) {
-  return state.players
+function chooseTarget(state: GameState, actorId: string, difficulty: Difficulty = 'normal') {
+  const opponents = state.players
     .filter((p) => p.id !== actorId)
-    .sort((a, b) => completeSets(b) - completeSets(a))[0];
+    .sort((a, b) => completeSets(b) - completeSets(a));
+  if (!opponents.length) return undefined;
+  // A casual bot sometimes aims at whoever is furthest behind instead of the leader.
+  if (opponents.length > 1 && Math.random() < WEAK_TARGET_CHANCE[difficulty]) return opponents[opponents.length - 1];
+  return opponents[0];
 }
 
 function tryBotPropertyAction(state: GameState): GameState | null {
@@ -57,8 +62,9 @@ function tryBotPropertyAction(state: GameState): GameState | null {
   return null;
 }
 
-function tryBotSteal(state: GameState): GameState | null {
+function tryBotSteal(state: GameState, difficulty: Difficulty = 'normal'): GameState | null {
   const p = current(state);
+  if (Math.random() < STEAL_SKIP_CHANCE[difficulty]) return null;
   const opponents = state.players.filter((opponent) => opponent.id !== p.id);
   const breaker = p.hand.find((c) => c.action === 'dealbreaker');
   if (breaker) {
@@ -87,13 +93,13 @@ function tryBotSteal(state: GameState): GameState | null {
   return null;
 }
 
-function tryBotRent(state: GameState): GameState | null {
+function tryBotRent(state: GameState, difficulty: Difficulty = 'normal'): GameState | null {
   const p = current(state);
   const rentCard = p.hand.find((c) => c.kind === 'rent');
   if (!rentCard) return null;
   const set = p.properties.filter((s) => s.cards.length && rentCard.colors.includes(s.color)).sort((a, b) => rentAmount(b) - rentAmount(a))[0];
   if (!set) return null;
-  const target = chooseTarget(state, p.id);
+  const target = chooseTarget(state, p.id, difficulty);
   if (!target) return null;
   let next = startRent(state, rentCard.id, set.color, target.id);
   const doubleCard = p.hand.find((c) => c.action === 'double');
@@ -101,30 +107,31 @@ function tryBotRent(state: GameState): GameState | null {
   return sendRent(next);
 }
 
-function tryBotPaymentAction(state: GameState): GameState | null {
+function tryBotPaymentAction(state: GameState, difficulty: Difficulty = 'normal'): GameState | null {
   const p = current(state);
   const birthday = p.hand.find((c) => c.action === 'birthday');
   if (birthday && state.players.length >= 3) return playDebtOrBirthday(state, birthday.id);
   const debt = p.hand.find((c) => c.action === 'debt');
   if (debt) {
-    const target = chooseTarget(state, p.id);
+    const target = chooseTarget(state, p.id, difficulty);
     if (target) return playDebtOrBirthday(state, debt.id, target.id);
   }
   return null;
 }
 
-export function shouldBotSayNo(state: GameState, playerId: string): boolean {
+export function shouldBotSayNo(state: GameState, playerId: string, difficulty: Difficulty = 'normal'): boolean {
   const interaction = state.interaction;
   if (!interaction || interactionRespondent(state) !== playerId) return false;
   const p = state.players.find((candidate) => candidate.id === playerId)!;
   if (!p.hand.some((card) => card.action === 'justsayno')) return false;
-  if (interaction.noCount % 2 === 1) return Math.random() < 0.65;
-  if (interaction.type === 'takeProperty' && interaction.mode === 'full') return Math.random() < 0.85;
-  if (interaction.type === 'payment') return Math.random() < (interaction.amount >= 6 ? 0.9 : interaction.amount >= 4 ? 0.55 : 0.25);
-  return Math.random() < 0.45;
+  const chance = SAY_NO_CHANCE[difficulty];
+  if (interaction.noCount % 2 === 1) return Math.random() < chance.counter;
+  if (interaction.type === 'takeProperty' && interaction.mode === 'full') return Math.random() < chance.full;
+  if (interaction.type === 'payment') return Math.random() < (interaction.amount >= 6 ? chance.paymentHigh : interaction.amount >= 4 ? chance.paymentMid : chance.paymentLow);
+  return Math.random() < chance.other;
 }
 
-export function runBotStep(state: GameState): GameState | null {
+export function runBotStep(state: GameState, difficulty: Difficulty = 'normal'): GameState | null {
   if (state.phase === 'gameover') return null;
 
   if (state.rentProposal) {
@@ -137,7 +144,7 @@ export function runBotStep(state: GameState): GameState | null {
     const respondentId = interactionRespondent(state);
     const respondent = state.players.find((p) => p.id === respondentId);
     if (!respondent?.isBot) return null;
-    if (shouldBotSayNo(state, respondent.id)) return playJustSayNo(state, respondent.id);
+    if (shouldBotSayNo(state, respondent.id, difficulty)) return playJustSayNo(state, respondent.id);
     if (state.interaction.type === 'takeProperty') return allowAction(state);
     const payment = state.interaction;
     if (payment.type === 'payment') {
@@ -160,7 +167,7 @@ export function runBotStep(state: GameState): GameState | null {
   }
   if (state.phase !== 'action' || state.playsUsed >= 3) return endTurn(state);
 
-  const actions = [tryBotPropertyAction, tryBotSteal, tryBotRent, tryBotPaymentAction];
+  const actions = [tryBotPropertyAction, (s: GameState) => tryBotSteal(s, difficulty), (s: GameState) => tryBotRent(s, difficulty), (s: GameState) => tryBotPaymentAction(s, difficulty)];
   for (const action of actions) {
     const next = action(state);
     if (next) return next;

@@ -71,8 +71,9 @@ function ensurePlay(state: GameState, _card: Card) {
 }
 
 export function createGame(setups: PlayerSetup[], rng: () => number = Math.random): GameState {
-  if (setups.length < 2 || setups.length > 5) throw new GameError('Choose between two and five players.');
-  const deck = shuffle(createDeck(), rng);
+  if (setups.length < 2 || setups.length > 8) throw new GameError('Choose between two and eight players.');
+  // Six or more players use two shuffled decks, as Hasbro specifies.
+  const deck = shuffle(createDeck(setups.length > 5 ? 2 : 1), rng);
   const players = setups.map((setup, index) => ({
     id: setup.id ?? `player-${index}`,
     name: setup.name.trim() || `Player ${index + 1}`,

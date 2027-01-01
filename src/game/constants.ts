@@ -52,11 +52,17 @@ const rents: Array<[PropertyColor[], number]> = [
   [['brown', 'lightblue'], 2], [['red', 'yellow'], 2], [COLOR_ORDER, 3],
 ];
 
-export function createDeck(): Card[] {
+export function createDeck(multiplier = 1): Card[] {
   const cards: Card[] = [];
   let id = 0;
+  const nextId = () => `card-${++id}`;
+  for (let copy = 0; copy < multiplier; copy++) createDeckInto(cards, nextId);
+  return cards;
+}
+
+function createDeckInto(cards: Card[], nextId: () => string): void {
   const add = (kind: CardKind, name: string, value: number, colors: PropertyColor[] = [], action?: ActionName) => {
-    cards.push({ id: `card-${++id}`, kind, name, value, colors, action });
+    cards.push({ id: nextId(), kind, name, value, colors, action });
   };
 
   for (const [color, count] of propertyColors) {
@@ -78,7 +84,7 @@ export function createDeck(): Card[] {
   for (const [action, count] of actionCounts) {
     for (let i = 0; i < count; i++) add('action', ACTION_INFO[action].name, ACTION_INFO[action].value, [], action);
   }
-  return cards;
 }
 
-export const PLAYER_COLORS = ['#e7b85c', '#d9684a', '#71a88a', '#7898c5'];
+// Eight seats: enough for two shuffled decks at a busy table.
+export const PLAYER_COLORS = ['#e7b85c', '#d9684a', '#71a88a', '#7898c5', '#c98a3f', '#a06bb5', '#5fb0a5', '#d98bb0'];
