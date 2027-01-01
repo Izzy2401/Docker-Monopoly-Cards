@@ -1,8 +1,11 @@
-import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleHelp, Crown, Focus, Globe, Hand, LayoutGrid, Lock, RotateCcw, ShieldCheck, Smartphone, Sparkles, Swords, Trophy, Users, X } from 'lucide-react';
+import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleHelp, Crown, Focus, Globe, Hand, LayoutGrid, Lock, RotateCcw, Settings as SettingsIcon, ShieldCheck, Smartphone, Sparkles, Swords, Trophy, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionDialog, RentDialog, WildcardDialog } from './components/ActionDialog';
 import { CardBack, CardView } from './components/CardView';
 import { CardTransfer } from './components/CardTransfer';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { LeaderboardPanel } from './components/LeaderboardPanel';
+import { SettingsDialog } from './components/SettingsDialog';
 import { ActivityLog, CenterPile, PlayerSeat, PlayerTable } from './components/GameBoard';
 import { InteractionDialog } from './components/InteractionDialog';
 import { SoundButton } from './components/SoundButton';
@@ -11,6 +14,8 @@ import { createDeck, PLAYER_COLORS } from './game/constants';
 import { completeSets, createGame } from './game/engine';
 import { commandActor, executeCommand, type GameCommand } from './game/commands';
 import { runBotStep } from './game/ai';
+import { loadLeaderboard, recordWin, type LeaderboardEntry } from './leaderboard';
+import { BOT_SPEED_MS, loadSettings, saveSettings, type Settings } from './settings';
 import { interactionRespondent } from './game/engine';
 import type { GameState, PlayerSetup } from './game/types';
 import { OnlineLobbyView } from './online/OnlineLobbyView';
@@ -25,7 +30,13 @@ const previewCards = {
   rent: previewDeck.find((c) => c.kind === 'rent' && c.colors.length === 10)!,
 };
 
-function Landing({ onStart, onOnline }: { onStart: (setup: PlayerSetup[], passAndPlay: boolean) => void; onOnline: () => void }) {
+function Landing({ onStart, onOnline, leaderboard, onOpenLeaderboard, onOpenSettings }: {
+  onStart: (setup: PlayerSetup[], passAndPlay: boolean) => void;
+  onOnline: () => void;
+  leaderboard: LeaderboardEntry[];
+  onOpenLeaderboard: () => void;
+  onOpenSettings: () => void;
+}) {
   const [count, setCount] = useState(2);
   const [mode, setMode] = useState<'bots' | 'pass'>('bots');
   const [name, setName] = useState('You');
@@ -38,19 +49,19 @@ function Landing({ onStart, onOnline }: { onStart: (setup: PlayerSetup[], passAn
   return (
     <div className="landing-page">
       <div className="landing-orb orb-one" /><div className="landing-orb orb-two" />
-      <header className="landing-header"><button className="brand brand-button"><span className="brand-mark"><Swords size={20} /></span><span>DEAL <b>HOUSE</b></span></button><span className="edition-label">MONOPOLY DEAL · DIGITAL EDITION</span><div className="landing-header-actions"><button className="landing-online-button" onClick={onOnline}><Globe size={17} /> Online lobby <ArrowRight size={15} /></button><SoundButton dark /></div></header>
+      <header className="landing-header"><button className="brand brand-button"><span className="brand-mark"><Swords size={20} /></span><span>DEAL <b>HOUSE</b></span></button><span className="edition-label">MONOPOLY DEAL · DIGITAL EDITION</span><div className="landing-header-actions"><button className="icon-text-button landing-gear" onClick={onOpenSettings} aria-label="Settings"><SettingsIcon size={16} /></button><button className="landing-online-button" onClick={onOnline}><Globe size={17} /> Online lobby <ArrowRight size={15} /></button><SoundButton dark /></div></header>
       <main className="landing-main">
         <section className="hero-copy">
           <div className="hero-kicker"><Sparkles size={14} /> THE CARD GAME, REBUILT FOR YOUR TABLE</div>
           <h1>Build a set.<br /><em>Own the table.</em></h1>
           <p className="hero-description">Collect properties, charge the rent, and outwit your rivals. Three complete sets stand between you and victory.</p>
-          <div className="hero-features"><span><Users size={16} /> 2–5 players</span><span><Smartphone size={16} /> Every screen</span><span><ShieldCheck size={16} /> No account</span></div>
+          <div className="hero-features"><span><Users size={16} /> 2–8 players</span><span><Smartphone size={16} /> Every screen</span><span><ShieldCheck size={16} /> No account</span></div>
           <div className="setup-panel">
             <div className="setup-panel-heading"><div><span className="eyebrow">PULL UP A CHAIR</span><h2>Who’s dealing?</h2></div><span className="local-badge">LOCAL PLAY</span></div>
             <label className="field-label" htmlFor="player-name">YOUR NAME</label>
             <input id="player-name" className="text-input" value={name} maxLength={14} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') start(); }} placeholder="Your name" />
             <label className="field-label">PLAYERS</label>
-            <div className="segmented-control">{[2, 3, 4, 5].map((number) => <button className={count === number ? 'segment-active' : ''} key={number} onClick={() => setCount(number)}>{number}</button>)}</div>
+            <div className="segmented-control player-count-control">{[2, 3, 4, 5, 6, 7, 8].map((number) => <button className={count === number ? 'segment-active' : ''} key={number} onClick={() => setCount(number)}>{number}</button>)}</div>
             <div className="mode-grid">
               <button className={`mode-card ${mode === 'bots' ? 'mode-selected' : ''}`} onClick={() => setMode('bots')}><Bot size={22} /><span><strong>Play the crew</strong><small>You against computer rivals</small></span>{mode === 'bots' && <Check size={17} />}</button>
               <button className={`mode-card ${mode === 'pass' ? 'mode-selected' : ''}`} onClick={() => setMode('pass')}><Users size={22} /><span><strong>Pass & play</strong><small>Share one device</small></span>{mode === 'pass' && <Check size={17} />}</button>
@@ -58,6 +69,7 @@ function Landing({ onStart, onOnline }: { onStart: (setup: PlayerSetup[], passAn
             <button className="start-button" onClick={start}>Deal me in <ArrowRight size={20} /></button>
             <p className="setup-footnote">No downloads. No sign-up. Just the cards.</p>
           </div>
+          <button className="leaderboard-open-button" onClick={onOpenLeaderboard}><Trophy size={16} /> Biggest wins {leaderboard.length ? `(${leaderboard.length})` : ''}</button>
         </section>
         <section className="hero-visual" aria-label="A fan of digital Monopoly Deal cards">
           <div className="visual-ring ring-one" /><div className="visual-ring ring-two" />
@@ -101,6 +113,11 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [actionNotice, setActionNotice] = useState('');
   const [tableLayout, setTableLayout] = useState<'arena' | 'focus'>(() => localStorage.getItem('deal-house-layout') === 'focus' ? 'focus' : 'arena');
+  const [settings, setSettings] = useState<Settings>(() => loadSettings());
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmNewGame, setConfirmNewGame] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => loadLeaderboard());
   const [activityOpen, setActivityOpen] = useState(() => window.innerWidth > 1050);
 
   const viewPlayer = game ? onlineMode && online.playerId ? game.players.find((player) => player.id === online.playerId) : game.players[game.currentPlayer] : undefined;
@@ -145,6 +162,12 @@ export default function App() {
     if (!localGame.winnerId && !localGame.players[localGame.currentPlayer].isBot && humanCount > 1 && localGame.phase === 'draw' && !localGame.interaction) setHandoff(true);
   }, [localGame?.currentPlayer, localGame?.winnerId, humanCount, onlineMode]);
 
+  // Keep a local record of the biggest wins.
+  useEffect(() => {
+    if (!game?.winnerId) return;
+    setLeaderboard(recordWin(game));
+  }, [game?.winnerId]);
+
   // The winner overlay is dismissed per client; a fresh game clears it again.
   useEffect(() => {
     if (!game?.winnerId) setWinnerDismissed(false);
@@ -162,15 +185,15 @@ export default function App() {
       setLocalGame((previous) => {
         if (!previous) return previous;
         try {
-          return runBotStep(previous) ?? previous;
+          return runBotStep(previous, settings.difficulty) ?? previous;
         } catch (error) {
           console.error('Computer turn failed', error);
           return { ...previous, lastEvent: 'The computer could not complete that move. Please start a new round.' };
         }
       });
-    }, 1500);
+    }, BOT_SPEED_MS[settings.botSpeed]);
     return () => window.clearTimeout(timer);
-  }, [localGame, handoff, onlineMode]);
+  }, [localGame, handoff, onlineMode, settings.botSpeed, settings.difficulty]);
 
   const startGame = (newSetup: PlayerSetup[], pass: boolean) => {
     try {
@@ -208,6 +231,8 @@ export default function App() {
     }
   };
 
+  const updateSettings = (next: Settings) => { setSettings(next); saveSettings(next); };
+
   const chooseLayout = (layout: 'arena' | 'focus') => {
     setTableLayout(layout);
     setActivityOpen(layout === 'arena' && window.innerWidth > 1050);
@@ -215,8 +240,7 @@ export default function App() {
     sounds.play('click');
   };
 
-  const restart = () => {
-    if (!window.confirm('Leave this table and return to the game setup?')) return;
+  const leaveTable = () => {
     if (onlineMode) {
       online.leaveRoom();
       setOnlineMode(false);
@@ -232,9 +256,14 @@ export default function App() {
     }
   };
 
+  const restart = () => {
+    if (game?.winnerId) { leaveTable(); return; }
+    setConfirmNewGame(true);
+  };
+
   if (!game) return onlineMode
     ? <OnlineLobbyView session={online} onExit={() => { online.disconnect(); setOnlineMode(false); }} />
-    : <><Landing onStart={startGame} onOnline={() => { setOnlineMode(true); online.connect(false); }} />{rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}</>;
+    : <><Landing onStart={startGame} onOnline={() => { setOnlineMode(true); online.connect(false); }} leaderboard={leaderboard} onOpenLeaderboard={() => setLeaderboardOpen(true)} onOpenSettings={() => setSettingsOpen(true)} />{rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}{settingsOpen && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setSettingsOpen(false)} />}{leaderboardOpen && <div className="modal-backdrop"><section className="interaction-dialog leaderboard-dialog" role="dialog" aria-modal="true" aria-label="Leaderboard"><button className="dialog-close" onClick={() => setLeaderboardOpen(false)} aria-label="Close leaderboard"><X size={20} /></button><LeaderboardPanel entries={leaderboard} limit={10} title="BIGGEST WINS" /></section></div>}</>;
 
   const player = viewPlayer!;
   const turnPlayer = game.players[game.currentPlayer];
@@ -249,7 +278,7 @@ export default function App() {
       <header className="game-header">
         <button className="brand brand-button" onClick={restart} aria-label="Return to setup"><span className="brand-mark"><Swords size={19} /></span><span>DEAL <b>HOUSE</b></span></button>
         <div className="game-round"><span>ROUND {game.turn}</span><i /><strong>{turnPlayer.name}</strong><span>{phaseText}</span>{onlineMode && online.room && <span className="online-room-chip"><Lock size={11} /> {online.room.code}</span>}</div>
-        <div className="header-actions"><div className="layout-switch" role="group" aria-label="Table layout"><button className={tableLayout === 'arena' ? 'layout-active' : ''} aria-pressed={tableLayout === 'arena'} onClick={() => chooseLayout('arena')} title="Arena layout"><LayoutGrid size={15} /><span>Arena</span></button><button className={tableLayout === 'focus' ? 'layout-active' : ''} aria-pressed={tableLayout === 'focus'} onClick={() => chooseLayout('focus')} title="Focus layout"><Focus size={15} /><span>Focus</span></button></div><button className={`icon-text-button ${activityOpen ? 'layout-active' : ''}`} aria-pressed={activityOpen} onClick={() => setActivityOpen((open) => !open)}><Activity size={16} /><span>Activity</span></button><SoundButton dark />{onlineMode && online.room && online.room.hostId === online.playerId && <button className="icon-text-button" onClick={() => online.setPrivacy(!online.room?.isPrivate)}>{online.room.isPrivate ? <Lock size={16} /> : <Globe size={16} />}<span>{online.room.isPrivate ? 'Private' : 'Public'}</span></button>}<button className="icon-text-button" onClick={() => setRulesOpen(true)}><BookOpen size={17} /><span>Rules</span></button><button className="icon-text-button" onClick={restart} aria-label="New game"><RotateCcw size={17} /><span>New game</span></button></div>
+        <div className="header-actions"><div className="layout-switch" role="group" aria-label="Table layout"><button className={tableLayout === 'arena' ? 'layout-active' : ''} aria-pressed={tableLayout === 'arena'} onClick={() => chooseLayout('arena')} title="Arena layout"><LayoutGrid size={15} /><span>Arena</span></button><button className={tableLayout === 'focus' ? 'layout-active' : ''} aria-pressed={tableLayout === 'focus'} onClick={() => chooseLayout('focus')} title="Focus layout"><Focus size={15} /><span>Focus</span></button></div><button className={`icon-text-button ${activityOpen ? 'layout-active' : ''}`} aria-pressed={activityOpen} onClick={() => setActivityOpen((open) => !open)}><Activity size={16} /><span>Activity</span></button><SoundButton dark />{onlineMode && online.room && online.room.hostId === online.playerId && <button className="icon-text-button" onClick={() => online.setPrivacy(!online.room?.isPrivate)}>{online.room.isPrivate ? <Lock size={16} /> : <Globe size={16} />}<span>{online.room.isPrivate ? 'Private' : 'Public'}</span></button>}<button className="icon-text-button" onClick={() => setSettingsOpen(true)} aria-label="Settings"><SettingsIcon size={16} /><span>Settings</span></button><button className="icon-text-button" onClick={() => setRulesOpen(true)}><BookOpen size={17} /><span>Rules</span></button><button className="icon-text-button" onClick={restart} aria-label="New game"><RotateCcw size={17} /><span>New game</span></button></div>
       </header>
       {actionNotice && !game.winnerId && <div className="action-notice" role="status" aria-live="polite" aria-atomic="true" key={game.lastEvent}><span>{actionNotice}</span></div>}
       <CardTransfer game={game} />
@@ -287,7 +316,7 @@ export default function App() {
       {game.interaction && <InteractionDialog key={`${game.interaction.description}-${game.interaction.noCount}`} game={game} onAction={act} onlineViewerId={onlineMode ? online.playerId ?? undefined : undefined} />}
       {handoff && !game.winnerId && <div className="handoff-overlay"><section className="handoff-dialog"><span className="handoff-icon"><Hand size={29} /></span><span className="eyebrow">PASS & PLAY</span><h2>Pass to {player.name}</h2><p>Keep the hand hidden until the device reaches its next owner.</p><button className="primary-button" onClick={() => setHandoff(false)}>Reveal my hand <ArrowRight size={18} /></button><span className="privacy-note"><ShieldCheck size={14} /> {humanCount} local players · hands stay private</span></section></div>}
       {onlineMode && game.winnerId && winnerDismissed && <div className="rematch-waiting" role="status">Waiting for the host to deal the next round…</div>}
-      {game.winnerId && !winnerDismissed && <div className="modal-backdrop winner-backdrop"><div className="confetti">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ '--confetti': index } as React.CSSProperties} />)}</div><section className="winner-dialog"><span className="winner-trophy"><Trophy size={38} /></span><span className="eyebrow">THREE SETS. ONE CHAMPION.</span><h2>{game.players.find((p) => p.id === game.winnerId)?.name} wins!</h2><p>A brilliant bit of deal-making. The table is yours.</p><div className="winner-stats">{game.players.map((p) => <div className={`winner-stat-row ${p.id === game.winnerId ? 'winner-stat-win' : ''}`} key={p.id}><b style={{ background: PLAYER_COLORS[game.players.indexOf(p)] }} /><strong>{p.name}</strong><span>{completeSets(p)} sets · {p.properties.reduce((sum, set) => sum + set.cards.length, 0)} properties · ${p.bank.reduce((sum, card) => sum + card.value, 0)}M bank</span>{p.id === game.winnerId && <Crown size={14} />}</div>)}</div>
+      {game.winnerId && !winnerDismissed && <div className="modal-backdrop winner-backdrop"><div className="confetti">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ '--confetti': index } as React.CSSProperties} />)}</div><section className="winner-dialog"><span className="winner-trophy"><Trophy size={38} /></span><span className="eyebrow">THREE SETS. ONE CHAMPION.</span><h2>{game.players.find((p) => p.id === game.winnerId)?.name} wins!</h2><p>A brilliant bit of deal-making. The table is yours.</p><LeaderboardPanel entries={leaderboard} limit={3} title="BIGGEST WINS" /><div className="winner-stats">{game.players.map((p) => <div className={`winner-stat-row ${p.id === game.winnerId ? 'winner-stat-win' : ''}`} key={p.id}><b style={{ background: PLAYER_COLORS[game.players.indexOf(p)] }} /><strong>{p.name}</strong><span>{completeSets(p)} sets · {p.properties.reduce((sum, set) => sum + set.cards.length, 0)} properties · ${p.bank.reduce((sum, card) => sum + card.value, 0)}M bank</span>{p.id === game.winnerId && <Crown size={14} />}</div>)}</div>
         {onlineMode
           ? (online.room?.hostId === online.playerId
             ? <>
@@ -304,6 +333,8 @@ export default function App() {
             </>}
       </section></div>}
       {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
+      {settingsOpen && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setSettingsOpen(false)} />}
+      {confirmNewGame && <ConfirmDialog title="Start a new game?" message="This table will be cleared and you will return to the setup screen." confirmLabel="Start new game" onConfirm={() => { setConfirmNewGame(false); leaveTable(); }} onCancel={() => setConfirmNewGame(false)} />}
       {(toast || online.error) && <div className="toast"><CircleHelp size={17} />{toast || online.error}</div>}
     </div>
   );

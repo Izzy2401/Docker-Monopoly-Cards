@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadLeaderboard, recordWin, winValue } from '../leaderboard';
 import { ACTION_INFO, COLOR_ORDER, createDeck } from './constants';
 import {
   advanceTurn, allowAction, bankCard, completeSets, createGame, discardForLimit, drawTurnCards, endTurn,
@@ -6,6 +7,7 @@ import {
   playSteal, payableCards, reassignWildcard, rentAmount, sendRent, startRent, suggestedPayment, toggleRentDouble,
 } from './engine';
 import { runBotStep } from './ai';
+import { SAY_NO_CHANCE, STEAL_SKIP_CHANCE } from '../settings';
 import { executeCommand } from './commands';
 import type { Card, GameState, Player, PropertyColor } from './types';
 
@@ -62,7 +64,7 @@ describe('deck and turn structure', () => {
     expect(game.deck).toHaveLength(81);
     game.players[0].hand = [];
     expect(drawTurnCards(game).players[0].hand).toHaveLength(5);
-    expect(() => createGame(Array.from({ length: 6 }, (_, index) => ({ name: `P${index}`, isBot: true })))).toThrow();
+    expect(() => createGame(Array.from({ length: 9 }, (_, index) => ({ name: `P${index}`, isBot: true })))).toThrow();
   });
 
   it('opens with a randomly chosen player', () => {
@@ -385,5 +387,75 @@ describe('computer games', () => {
       // can show the whole game rather than only its most recent entries.
       expect(game.log[0].text).toContain('The cards are dealt');
     }
+  });
+});
+
+describe('larger tables', () => {
+  it('uses two decks with unique card ids for six or more players', () => {
+    const setups = Array.from({ length: 8 }, (_, index) => ({ name: `P${index + 1}`, isBot: true }));
+    const game = createGame(setups);
+    const all = game.deck.concat(game.discard, ...game.players.flatMap((player) => [...player.hand, ...player.bank, ...player.properties.flatMap((set) => [...set.cards, ...(set.house ? [set.house] : []), ...(set.hotel ? [set.hotel] : [])])]));
+    expect(all).toHaveLength(createDeck(2).length);
+    expect(new Set(all.map((card) => card.id)).size).toBe(all.length);
+  });
+
+  it('deals a five-card opening hand to every seat', () => {
+    const game = createGame(Array.from({ length: 6 }, (_, index) => ({ name: `P${index + 1}`, isBot: true })));
+    expect(game.players).toHaveLength(6);
+    expect(game.players.every((player) => player.hand.length === 5)).toBe(true);
+    expect(game.deck).toHaveLength(createDeck(2).length - 6 * 5);
+  });
+});
+
+describe('computer difficulty', () => {
+  it('makes a Just Say No more likely at higher settings', () => {
+    expect(SAY_NO_CHANCE.hard.paymentHigh).toBeGreaterThan(SAY_NO_CHANCE.normal.paymentHigh);
+    expect(SAY_NO_CHANCE.normal.paymentHigh).toBeGreaterThan(SAY_NO_CHANCE.casual.paymentHigh);
+    expect(SAY_NO_CHANCE.hard.other).toBeGreaterThan(SAY_NO_CHANCE.normal.other);
+    expect(SAY_NO_CHANCE.normal.other).toBeGreaterThan(SAY_NO_CHANCE.casual.other);
+  });
+
+  it('makes steals rarer at casual and never skipped at hard', () => {
+    expect(STEAL_SKIP_CHANCE.casual).toBeGreaterThan(STEAL_SKIP_CHANCE.normal);
+    expect(STEAL_SKIP_CHANCE.normal).toBeGreaterThan(STEAL_SKIP_CHANCE.hard);
+    expect(STEAL_SKIP_CHANCE.hard).toBe(0);
+  });
+});
+
+describe('leaderboard', () => {
+  it('values a win as bank plus properties plus improvements', () => {
+    const game = createGame(Array.from({ length: 3 }, (_, index) => ({ name: `P${index + 1}`, isBot: true })));
+    const winner = game.players[0];
+    const money = { id: 'm1', kind: 'money' as const, name: '$2M', value: 2, colors: [] as PropertyColor[] };
+    const property = { id: 'p1', kind: 'property' as const, name: 'Brown', value: 1, colors: ['brown' as PropertyColor] };
+    const house = { id: 'h1', kind: 'action' as const, name: 'House', value: 3, colors: [] as PropertyColor[], action: 'house' as const };
+    winner.bank = [money];
+    winner.properties = [{ color: 'brown' as PropertyColor, cards: [property], house }];
+    expect(winValue(winner)).toEqual({ bank: 2, properties: 1, improvements: 3, total: 6 });
+  });
+
+  it('stores the cards held at the end and ranks by total value', () => {
+    const store = new Map<string, string>();
+    (globalThis as unknown as { localStorage: unknown }).localStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value); },
+      removeItem: (key: string) => { store.delete(key); },
+    };
+    const game = createGame(Array.from({ length: 3 }, (_, index) => ({ name: `P${index + 1}`, isBot: true })));
+    game.winnerId = game.players[0].id;
+    game.players[0].bank = [{ id: 'm1', kind: 'money', name: '$5M', value: 5, colors: [] }];
+    game.players[0].properties = [{ color: 'brown', cards: [{ id: 'p1', kind: 'property', name: 'Brown', value: 1, colors: ['brown'] }] }];
+
+    const first = recordWin(game);
+    expect(first).toHaveLength(1);
+    expect(first[0].value).toBe(6);
+    expect(first[0].cards.map((card) => card.name)).toEqual(['$5M', 'Brown']);
+
+    const game2 = createGame(Array.from({ length: 3 }, (_, index) => ({ name: `P${index + 1}`, isBot: true })));
+    game2.winnerId = game2.players[0].id;
+    game2.players[0].bank = [{ id: 'm2', kind: 'money', name: '$10M', value: 10, colors: [] }];
+    const ranked = recordWin(game2);
+    expect(ranked.map((entry) => entry.value)).toEqual([10, 6]);
+    expect(loadLeaderboard()).toHaveLength(2);
   });
 });
