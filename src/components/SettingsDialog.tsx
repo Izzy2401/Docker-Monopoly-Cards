@@ -25,14 +25,6 @@ export function SettingsDialog({ settings, onChange, onClose }: {
           <p className="setting-hint">{DIFFICULTY_HINT[settings.difficulty]}</p>
         </div>
         <div className="setting-block">
-          <label className="field-label">OPPONENT HANDS</label>
-          <div className="segmented-control settings-segments">
-            <button className={settings.revealOpponentHands ? 'segment-active' : ''} aria-pressed={settings.revealOpponentHands} onClick={() => onChange({ ...settings, revealOpponentHands: true })}>Show names</button>
-            <button className={!settings.revealOpponentHands ? 'segment-active' : ''} aria-pressed={!settings.revealOpponentHands} onClick={() => onChange({ ...settings, revealOpponentHands: false })}>Hide</button>
-          </div>
-          <p className="setting-hint">Show each computer card's name and icon instead of a plain back. Online tables keep hands hidden either way.</p>
-        </div>
-        <div className="setting-block">
           <label className="field-label">RENT SOUNDS</label>
           <div className="segmented-control settings-segments">
             <button className={settings.memeSounds ? 'segment-active' : ''} aria-pressed={settings.memeSounds} onClick={() => onChange({ ...settings, memeSounds: true })}>Meme ladder</button>

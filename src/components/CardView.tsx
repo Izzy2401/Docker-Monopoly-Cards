@@ -128,23 +128,6 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
   );
 }
 
-/** A compact tile showing just a card's icon and name, for a revealed hand. */
-export function OpponentCard({ card, style }: { card: Card; style?: React.CSSProperties }) {
-  const icon = card.kind === 'action' && card.action
-    ? actionIcons[card.action]
-    : card.colors.length > 1
-      ? <Sparkles size={16} />
-      : card.colors.length
-        ? <PropertyIcon color={card.colors[0]} size={16} />
-        : card.kind === 'money' ? <Banknote size={16} /> : <ReceiptText size={16} />;
-  return (
-    <div className="opponent-card" style={style} title={card.name}>
-      <span className="opponent-card-icon">{icon}</span>
-      <span className="opponent-card-name">{card.name}</span>
-    </div>
-  );
-}
-
 export function CardBack({ count, deck = false, style }: { count?: number; deck?: boolean; style?: React.CSSProperties }) {
   return (
     <div className={`card-back ${deck ? 'deck-back' : ''}`} style={style}>
