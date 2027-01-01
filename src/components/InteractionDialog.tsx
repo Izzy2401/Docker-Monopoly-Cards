@@ -59,19 +59,21 @@ function tableCard(player: Player, cardId: string): Card | undefined {
 
 function TableSnapshot({ game, highlightId }: { game: GameState; highlightId: string }) {
   return (
-    <div className="table-snapshot">
-      <div className="snapshot-title">TABLE SNAPSHOT</div>
-      {game.players.map((p) => (
-        <div className={`snapshot-row ${p.id === highlightId ? 'snapshot-you' : ''}`} key={p.id}>
-          <div className="snapshot-head"><strong>{p.name}</strong><span>{p.hand.length} hand · ${p.bank.reduce((sum, card) => sum + card.value, 0)}M bank · {completeSets(p)}/3 sets</span></div>
-          <div className="snapshot-sets">
-            {p.properties.length === 0 ? <span className="snapshot-empty">No properties</span> : p.properties.map((set) => (
-              <span className="snapshot-set" key={set.color}><i style={{ background: PROPERTIES[set.color].color }} />{PROPERTIES[set.color].name} {set.cards.length}/{PROPERTIES[set.color].size}{set.house ? ' · H' : ''}{set.hotel ? ' · HT' : ''}</span>
-            ))}
+    <details className="table-snapshot">
+      <summary><span className="snapshot-title">TABLE SNAPSHOT</span><span className="snapshot-toggle">Show</span></summary>
+      <div className="snapshot-rows">
+        {game.players.map((p) => (
+          <div className={`snapshot-row ${p.id === highlightId ? 'snapshot-you' : ''}`} key={p.id}>
+            <div className="snapshot-head"><strong>{p.name}</strong><span>{p.hand.length} hand · ${p.bank.reduce((sum, card) => sum + card.value, 0)}M bank · {completeSets(p)}/3 sets</span></div>
+            <div className="snapshot-sets">
+              {p.properties.length === 0 ? <span className="snapshot-empty">No properties</span> : p.properties.map((set) => (
+                <span className="snapshot-set" key={set.color}><i style={{ background: PROPERTIES[set.color].color }} />{PROPERTIES[set.color].name} {set.cards.length}/{PROPERTIES[set.color].size}{set.house ? ' · H' : ''}{set.hotel ? ' · HT' : ''}</span>
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -134,11 +136,16 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
 
   return (
     <div className="modal-backdrop interaction-backdrop">
-      <section className="interaction-dialog" role="dialog" aria-modal="true" aria-label="Table action">
-        <span className="eyebrow">{blocked ? 'ACTION BLOCKED' : interaction.type === 'payment' ? 'PAYMENT DEMAND' : 'PROPERTY ACTION'}</span>
-        {interaction.type === 'payment' ? <div className="payment-icon"><HandCoins size={28} /></div> : <div className="payment-icon"><ShieldCheck size={28} /></div>}
-        <h2>{interaction.description}</h2>
-        {interaction.type === 'payment' && <div className="demand-amount">${interaction.amount}<span>M</span></div>}
+      <section className="interaction-dialog payment-dialog" role="dialog" aria-modal="true" aria-label="Table action">
+        <header className="dialog-head">
+          <span className="eyebrow">{blocked ? 'ACTION BLOCKED' : interaction.type === 'payment' ? 'PAYMENT DEMAND' : 'PROPERTY ACTION'}</span>
+          <div className="dialog-head-row">
+            {interaction.type === 'payment' ? <div className="payment-icon payment-icon-sm"><HandCoins size={18} /></div> : <div className="payment-icon payment-icon-sm"><ShieldCheck size={18} /></div>}
+            <h2>{interaction.description}</h2>
+            {interaction.type === 'payment' && <div className="demand-amount">${interaction.amount}<span>M</span></div>}
+          </div>
+        </header>
+        <div className="dialog-body">
         {interaction.type === 'takeProperty' && <>
           <p className="action-help">{stolen.length} {PROPERTIES[interaction.color].name} propert{stolen.length === 1 ? 'y' : 'ies'} worth ${stolenTotal}M{offered ? `, exchanged for your ${offered.name}` : ''}.</p>
           <div className="stakes">
@@ -215,16 +222,21 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
               );
             })}
             {brokenSets.length > 0 && <p className="payment-break-callout"><AlertTriangle size={14} />This payment breaks {brokenSets.length === 1 ? `your complete ${PROPERTIES[brokenSets[0].color].name} set` : `${brokenSets.length} complete sets`}. Pay anyway if you need to — the set is not lost for good.{setsWithImprovements.length > 0 ? ` A ${setsWithImprovements[0].hotel ? 'Hotel' : 'House'} on ${PROPERTIES[setsWithImprovements[0].color].name} will be discarded.` : ''}</p>}
-            <button className="primary-button full-button" disabled={!enough} onClick={() => onAction({ type: 'pay', cardIds: selected })}><HandCoins size={18} /> Pay ${selectedTotal}M{currentOverpay > 0 ? ` · overpay $${currentOverpay}M` : ''}</button>
           </div>
         )}
         {canPay && available.length === 0 && <>
           <p className="payment-empty-note">{excluded.length > 0
             ? `Nothing on your table can be paid — ${excluded.map((card) => card.name).join(', ')} ${excluded.length === 1 ? 'has' : 'have'} no cash value. You pay nothing.`
             : 'You have no bank cards and no properties to pay with. You pay nothing.'}</p>
-          <button className="primary-button full-button" onClick={() => onAction({ type: 'allow' })}>Pay nothing <HandCoins size={18} /></button>
         </>}
         {!respondentIsHuman && interaction.type === 'payment' && debtor?.isBot && <div className="bot-thinking"><span className="thinking-dots"><i /><i /><i /></span>{debtor.name} is choosing payment cards…</div>}
+        </div>
+        {(canPay && available.length > 0) || (canPay && available.length === 0) ? <footer className="dialog-foot">
+          {canPay && available.length > 0 && <div className="foot-summary"><span>Selected</span><strong>${selectedTotal}M <em>/ ${interaction.amount}M</em></strong>{currentOverpay > 0 && <b className="foot-overpay">+${currentOverpay}M over</b>}</div>}
+          {canPay && available.length > 0
+            ? <button className="primary-button full-button" disabled={!enough} onClick={() => onAction({ type: 'pay', cardIds: selected })}><HandCoins size={18} /> Pay ${selectedTotal}M{currentOverpay > 0 ? ` · overpay $${currentOverpay}M` : ''}</button>
+            : <button className="primary-button full-button" onClick={() => onAction({ type: 'allow' })}>Pay nothing <HandCoins size={18} /></button>}
+        </footer> : null}
       </section>
     </div>
   );
