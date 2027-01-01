@@ -17,6 +17,45 @@ export interface LeaderboardRosterEntry {
   isWinner: boolean;
 }
 
+/** A run of identical cards, e.g. three `$2M` notes. */
+export interface HoldingGroup {
+  name: string;
+  /** Face value of one card. */
+  value: number;
+  /** How many of them. */
+  count: number;
+  /** count x value. */
+  total: number;
+}
+
+export interface HoldingsSummary {
+  bank: HoldingGroup[];
+  properties: HoldingGroup[];
+  actions: HoldingGroup[];
+}
+
+function groupCards(cards: LeaderboardCard[]): HoldingGroup[] {
+  const groups = new Map<string, HoldingGroup>();
+  for (const card of cards) {
+    const existing = groups.get(card.name);
+    if (existing) { existing.count += 1; existing.total += card.value; continue; }
+    groups.set(card.name, { name: card.name, value: card.value, count: 1, total: card.value });
+  }
+  return [...groups.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}
+
+/**
+ * Collapses a flat list of held cards into counted groups, so a win can be read
+ * at a glance instead of as one long run of card names.
+ */
+export function summarizeHoldings(cards: LeaderboardCard[]): HoldingsSummary {
+  return {
+    bank: groupCards(cards.filter((card) => card.kind === 'money')),
+    properties: groupCards(cards.filter((card) => card.kind === 'property')),
+    actions: groupCards(cards.filter((card) => card.kind === 'action')),
+  };
+}
+
 export interface LeaderboardEntry {
   id: string;
   name: string;
