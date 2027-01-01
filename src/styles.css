@@ -429,7 +429,16 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .leaderboard-cards { padding: 0 10px 10px; }
 .leaderboard-breakdown { display: block; margin: 6px 0 7px; color: rgba(247,242,231,.5); font-size: var(--ui-label); }
 .leaderboard-card-list { display: flex; flex-wrap: wrap; gap: 4px; }
-.leaderboard-card-list span { padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,.07); color: rgba(247,242,231,.65); font-size: var(--ui-label); }
+.holding-summary { display: flex; flex-direction: column; gap: 7px; margin: 4px 0 2px; }
+.holding-row { display: flex; flex-direction: column; gap: 4px; }
+.holding-label { display: flex; align-items: baseline; gap: 7px; font-size: var(--ui-label); font-weight: 700; letter-spacing: .8px; color: rgba(247,242,231,.45); }
+.holding-label b { margin-left: auto; color: var(--gold); letter-spacing: 0; font-size: var(--ui-small); }
+.holding-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.holding-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,.07); color: rgba(247,242,231,.75); font-size: var(--ui-label); }
+.holding-chip b { font-weight: 600; color: var(--cream); }
+.holding-chip em { font-style: normal; color: rgba(247,242,231,.5); }
+.holding-chip span { color: var(--gold); font-weight: 700; }
+.holding-empty { color: rgba(247,242,231,.3); font-size: var(--ui-label); }
 .leaderboard-roster { list-style: none; margin: 9px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .leaderboard-roster li { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 5px; background: rgba(255,255,255,.04); font-size: var(--ui-label); color: rgba(247,242,231,.7); }
 .leaderboard-roster li.roster-winner { background: rgba(231,184,92,.14); }

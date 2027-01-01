@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadLeaderboard, recordWin, winValue } from '../leaderboard';
+import { loadLeaderboard, recordWin, summarizeHoldings, winValue } from '../leaderboard';
 import { ACTION_INFO, COLOR_ORDER, createDeck } from './constants';
 import {
   advanceTurn, allowAction, bankCard, completeSets, createGame, discardForLimit, drawTurnCards, endTurn,
@@ -501,5 +501,36 @@ describe('leaderboard', () => {
       ],
     }];
     expect(recordWin(game)[0].sets).toBe(0);
+  });
+});
+
+describe('holdings summary', () => {
+  it('collapses repeated cards into counted groups', () => {
+    const summary = summarizeHoldings([
+      { name: '$1M', value: 1, kind: 'money' },
+      { name: '$1M', value: 1, kind: 'money' },
+      { name: '$5M', value: 5, kind: 'money' },
+      { name: 'Brown', value: 1, kind: 'property' },
+      { name: 'Brown', value: 1, kind: 'property' },
+      { name: 'Forced Deal', value: 3, kind: 'action' },
+      { name: 'Forced Deal', value: 3, kind: 'action' },
+      { name: 'Forced Deal', value: 3, kind: 'action' },
+    ]);
+    expect(summary.bank).toEqual([{ name: '$5M', value: 5, count: 1, total: 5 }, { name: '$1M', value: 1, count: 2, total: 2 }]);
+    expect(summary.properties).toEqual([{ name: 'Brown', value: 1, count: 2, total: 2 }]);
+    expect(summary.actions).toEqual([{ name: 'Forced Deal', value: 3, count: 3, total: 9 }]);
+  });
+
+  it('orders groups by total value so the biggest cards lead', () => {
+    const summary = summarizeHoldings([
+      { name: '$1M', value: 1, kind: 'money' },
+      { name: '$10M', value: 10, kind: 'money' },
+      { name: '$2M', value: 2, kind: 'money' },
+    ]);
+    expect(summary.bank.map((group) => group.name)).toEqual(['$10M', '$2M', '$1M']);
+  });
+
+  it('returns empty groups rather than inventing cards', () => {
+    expect(summarizeHoldings([])).toEqual({ bank: [], properties: [], actions: [] });
   });
 });
