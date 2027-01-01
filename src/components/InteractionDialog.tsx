@@ -3,10 +3,20 @@ import { useEffect, useState } from 'react';
 import { PROPERTIES } from '../game/constants';
 import { cardValue, completeSets, interactionLabel, interactionRespondent, payableCards, suggestedPayment } from '../game/engine';
 import type { GameCommand } from '../game/commands';
-import type { GameState } from '../game/types';
+import type { Card, GameState, Player } from '../game/types';
 import { CardView } from './CardView';
 
 type ActionRunner = (command: GameCommand) => boolean;
+
+function tableCard(player: Player, cardId: string): Card | undefined {
+  for (const set of player.properties) {
+    const found = set.cards.find((card) => card.id === cardId);
+    if (found) return found;
+    if (set.house?.id === cardId) return set.house;
+    if (set.hotel?.id === cardId) return set.hotel;
+  }
+  return player.bank.find((card) => card.id === cardId);
+}
 
 function TableSnapshot({ game, highlightId }: { game: GameState; highlightId: string }) {
   return (
@@ -56,6 +66,16 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
   const target = game.players.find((p) => p.id === (interaction.type === 'payment' ? interaction.debtorId : interaction.targetId))!;
   const canPay = interaction.type === 'payment' && !blocked && !debtor?.isBot && (!onlineViewerId || debtor?.id === onlineViewerId);
   const canAccept = interaction.type === 'takeProperty' && !blocked && !target.isBot && (!onlineViewerId || target.id === onlineViewerId);
+  // What is actually at stake, so the target can weigh it before playing Just Say No.
+  const targetSet = interaction.type === 'takeProperty' ? target.properties.find((set) => set.color === interaction.color) : undefined;
+  const stolen = interaction.type === 'takeProperty'
+    ? [
+        ...interaction.cardIds.map((cardId) => tableCard(target, cardId)).filter((card): card is Card => Boolean(card)),
+        ...(interaction.mode === 'full' && targetSet ? [targetSet.house, targetSet.hotel].filter((card): card is Card => Boolean(card)) : []),
+      ]
+    : [];
+  const offered = interaction.type === 'takeProperty' && interaction.exchangeCardId ? tableCard(actor, interaction.exchangeCardId) : undefined;
+  const stolenTotal = stolen.reduce((sum, card) => sum + card.value, 0);
 
   return (
     <div className="modal-backdrop interaction-backdrop">
@@ -64,7 +84,19 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
         {interaction.type === 'payment' ? <div className="payment-icon"><HandCoins size={28} /></div> : <div className="payment-icon"><ShieldCheck size={28} /></div>}
         <h2>{interaction.description}</h2>
         {interaction.type === 'payment' && <div className="demand-amount">${interaction.amount}<span>M</span></div>}
-        {interaction.type === 'takeProperty' && <p className="action-help">{interaction.cardIds.length} {PROPERTIES[interaction.color].name} propert{interaction.cardIds.length === 1 ? 'y' : 'ies'}{interaction.exchangeCardId ? ' will be exchanged for one of yours' : ''}.</p>}
+        {interaction.type === 'takeProperty' && <>
+          <p className="action-help">{stolen.length} {PROPERTIES[interaction.color].name} propert{stolen.length === 1 ? 'y' : 'ies'} worth ${stolenTotal}M{offered ? `, exchanged for your ${offered.name}` : ''}.</p>
+          <div className="stakes">
+            <div className="stakes-group">
+              <div className="stakes-heading"><span>TAKING FROM {target.name.toUpperCase()}</span><b>${stolenTotal}M</b></div>
+              <div className="stakes-cards">{stolen.map((card) => <CardView card={card} small key={card.id} />)}</div>
+            </div>
+            {offered && <div className="stakes-group">
+              <div className="stakes-heading"><span>GIVING IN EXCHANGE</span><b>${offered.value}M</b></div>
+              <div className="stakes-cards"><CardView card={offered} small /></div>
+            </div>}
+          </div>
+        </>}
 
         {respondentIsHuman ? (
           <div className={`response-panel ${blocked ? 'response-blocked' : ''}`}>
