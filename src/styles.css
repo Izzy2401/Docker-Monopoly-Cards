@@ -549,6 +549,24 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .winner-trophy { width: 80px; height: 80px; margin: 0 auto 20px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); background: var(--gold); box-shadow: 0 0 0 12px rgba(231,184,92,.08), 0 0 60px rgba(231,184,92,.2); }
 .winner-dialog h2 { font-family: 'Playfair Display', Georgia, serif; color: var(--cream); font-size: 43px; margin: 8px 0; }
 .winner-dialog > p { color: rgba(247,242,231,.55); font-size: 12px; }
+.final-table { margin: 18px 0 4px; text-align: left; }
+.final-table-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.final-table-heading .text-button { padding: 0; color: rgba(247,242,231,.55); font-size: var(--ui-label); }
+.final-player-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.final-player { border: 1px solid rgba(255,255,255,.1); border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.03); }
+.final-player-winner { border-color: rgba(231,184,92,.45); background: rgba(231,184,92,.08); }
+.final-player-head { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 11px; border: 0; background: transparent; color: rgba(247,242,231,.7); font-size: var(--ui-small); text-align: left; }
+.final-player-head:hover { background: rgba(255,255,255,.05); }
+.final-player-head b { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; }
+.final-player-head strong { color: var(--cream); font-size: var(--ui-body); }
+.final-player-head svg { color: var(--gold); flex: 0 0 auto; }
+.final-player-head span { margin-left: auto; color: rgba(247,242,231,.45); font-size: var(--ui-label); }
+.final-player-head svg:last-child { margin-left: 4px; color: rgba(247,242,231,.35); }
+.final-player-body { padding: 2px 11px 11px; display: flex; flex-direction: column; gap: 9px; }
+.final-group { display: flex; flex-direction: column; gap: 4px; }
+.final-group-label { font-size: var(--ui-label); font-weight: 700; letter-spacing: .8px; color: rgba(247,242,231,.4); }
+.final-cards { display: flex; flex-wrap: wrap; gap: 5px; }
+.final-empty { margin: 2px 0; color: rgba(247,242,231,.4); font-size: var(--ui-label); }
 .winner-stats { display: flex; flex-direction: column; gap: 6px; margin: 20px 0; }
 .winner-stat-row { display: flex; align-items: center; gap: 9px; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; padding: 9px 12px; color: rgba(247,242,231,.62); font-size: var(--ui-small); text-align: left; }
 .winner-stat-row b { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; }

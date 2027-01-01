@@ -6,11 +6,13 @@ export interface Settings {
   botSpeed: BotSpeed;
   /** Show each computer card's name and icon instead of a plain back. */
   revealOpponentHands: boolean;
+  /** Play the meme ladder for rent instead of a plain coin sound. */
+  memeSounds: boolean;
 }
 
 const STORAGE_KEY = 'deal-house-settings';
 
-export const DEFAULT_SETTINGS: Settings = { difficulty: 'normal', botSpeed: 'normal', revealOpponentHands: true };
+export const DEFAULT_SETTINGS: Settings = { difficulty: 'normal', botSpeed: 'normal', revealOpponentHands: true, memeSounds: true };
 
 export const DIFFICULTIES: Difficulty[] = ['casual', 'normal', 'hard'];
 export const BOT_SPEEDS: BotSpeed[] = ['fast', 'normal', 'slow'];
@@ -75,6 +77,7 @@ export function loadSettings(): Settings {
       difficulty: DIFFICULTIES.includes(raw.difficulty as Difficulty) ? (raw.difficulty as Difficulty) : DEFAULT_SETTINGS.difficulty,
       botSpeed: BOT_SPEEDS.includes(raw.botSpeed as BotSpeed) ? (raw.botSpeed as BotSpeed) : DEFAULT_SETTINGS.botSpeed,
       revealOpponentHands: typeof raw.revealOpponentHands === 'boolean' ? raw.revealOpponentHands : DEFAULT_SETTINGS.revealOpponentHands,
+      memeSounds: typeof raw.memeSounds === 'boolean' ? raw.memeSounds : DEFAULT_SETTINGS.memeSounds,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

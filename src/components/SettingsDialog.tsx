@@ -33,6 +33,14 @@ export function SettingsDialog({ settings, onChange, onClose }: {
           <p className="setting-hint">Show each computer card's name and icon instead of a plain back. Online tables keep hands hidden either way.</p>
         </div>
         <div className="setting-block">
+          <label className="field-label">RENT SOUNDS</label>
+          <div className="segmented-control settings-segments">
+            <button className={settings.memeSounds ? 'segment-active' : ''} aria-pressed={settings.memeSounds} onClick={() => onChange({ ...settings, memeSounds: true })}>Meme ladder</button>
+            <button className={!settings.memeSounds ? 'segment-active' : ''} aria-pressed={!settings.memeSounds} onClick={() => onChange({ ...settings, memeSounds: false })}>Plain</button>
+          </div>
+          <p className="setting-hint">Small rent gets a "bruh", bigger rent gets a ka-ching, air horn or fanfare.</p>
+        </div>
+        <div className="setting-block">
           <label className="field-label">COMPUTER SPEED</label>
           <div className="segmented-control settings-segments">
             {BOT_SPEEDS.map((speed) => (

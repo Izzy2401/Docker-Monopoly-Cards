@@ -1,8 +1,9 @@
-import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleHelp, Crown, Focus, Globe, Hand, LayoutGrid, Lock, RotateCcw, Settings as SettingsIcon, ShieldCheck, Smartphone, Sparkles, Swords, Trophy, Users, X } from 'lucide-react';
+import { Activity, ArrowRight, BookOpen, Bot, Check, ChevronRight, CircleHelp, Focus, Globe, Hand, LayoutGrid, Lock, RotateCcw, Settings as SettingsIcon, ShieldCheck, Smartphone, Sparkles, Swords, Trophy, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionDialog, RentDialog, WildcardDialog } from './components/ActionDialog';
 import { CardBack, CardView } from './components/CardView';
 import { CardTransfer } from './components/CardTransfer';
+import { FinalTable } from './components/FinalTable';
 import { OpponentCard } from './components/CardView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { LeaderboardPanel } from './components/LeaderboardPanel';
@@ -11,8 +12,8 @@ import { ActivityLog, CenterPile, PlayerSeat, PlayerTable } from './components/G
 import { InteractionDialog } from './components/InteractionDialog';
 import { SoundButton } from './components/SoundButton';
 import { sounds } from './audio';
-import { createDeck, PLAYER_COLORS } from './game/constants';
-import { completeSets, createGame } from './game/engine';
+import { createDeck } from './game/constants';
+import { createGame } from './game/engine';
 import { commandActor, executeCommand, type GameCommand } from './game/commands';
 import { runBotStep } from './game/ai';
 import { groupHand } from './game/hand';
@@ -138,16 +139,18 @@ export default function App() {
   }, []);
 
   const lastSound = useRef('');
+  const parseRentAmount = (event: string) => Number(event.match(/\$(\d+)M/)?.[1] ?? 0);
   useEffect(() => {
     if (!game?.lastEvent || lastSound.current === game.lastEvent) return;
     lastSound.current = game.lastEvent;
     setActionNotice(game.lastEvent);
     if (game.winnerId) sounds.play('win');
+    else if (/rent/i.test(game.lastEvent)) sounds.rent(parseRentAmount(game.lastEvent), settings.memeSounds);
     else if (/paid|charges|collects|banked/i.test(game.lastEvent)) sounds.play('coin');
     else if (/Just Say No/i.test(game.lastEvent)) sounds.play('error');
     else if (/turn begins|draw two|draw five/i.test(game.lastEvent)) sounds.play('turn');
     else sounds.play('card');
-  }, [game?.lastEvent, game?.winnerId]);
+  }, [game?.lastEvent, game?.winnerId, settings.memeSounds]);
 
   useEffect(() => {
     if (!actionNotice) return;
@@ -324,7 +327,7 @@ export default function App() {
       {game.interaction && <InteractionDialog key={`${game.interaction.description}-${game.interaction.noCount}-${game.interaction.type === 'payment' ? `${game.interaction.debtorId}:${game.interaction.creditorId}:${game.interaction.amount}:${game.interaction.source}` : game.interaction.type}`} game={game} onAction={act} onlineViewerId={onlineMode ? online.playerId ?? undefined : undefined} />}
       {handoff && !game.winnerId && <div className="handoff-overlay"><section className="handoff-dialog"><span className="handoff-icon"><Hand size={29} /></span><span className="eyebrow">PASS & PLAY</span><h2>Pass to {player.name}</h2><p>Keep the hand hidden until the device reaches its next owner.</p><button className="primary-button" onClick={() => setHandoff(false)}>Reveal my hand <ArrowRight size={18} /></button><span className="privacy-note"><ShieldCheck size={14} /> {humanCount} local players · hands stay private</span></section></div>}
       {onlineMode && game.winnerId && winnerDismissed && <div className="rematch-waiting" role="status">Waiting for the host to deal the next round…</div>}
-      {game.winnerId && !winnerDismissed && <div className="modal-backdrop winner-backdrop"><div className="confetti">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ '--confetti': index } as React.CSSProperties} />)}</div><section className="winner-dialog"><span className="winner-trophy"><Trophy size={38} /></span><span className="eyebrow">THREE SETS. ONE CHAMPION.</span><h2>{game.players.find((p) => p.id === game.winnerId)?.name} wins!</h2><p>A brilliant bit of deal-making. The table is yours.</p><LeaderboardPanel entries={leaderboard} limit={3} title="BIGGEST WINS" /><div className="winner-stats">{game.players.map((p) => <div className={`winner-stat-row ${p.id === game.winnerId ? 'winner-stat-win' : ''}`} key={p.id}><b style={{ background: PLAYER_COLORS[game.players.indexOf(p)] }} /><strong>{p.name}</strong><span>{completeSets(p)} sets · {p.properties.reduce((sum, set) => sum + set.cards.length, 0)} properties · ${p.bank.reduce((sum, card) => sum + card.value, 0)}M bank</span>{p.id === game.winnerId && <Crown size={14} />}</div>)}</div>
+      {game.winnerId && !winnerDismissed && <div className="modal-backdrop winner-backdrop"><div className="confetti">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ '--confetti': index } as React.CSSProperties} />)}</div><section className="winner-dialog"><span className="winner-trophy"><Trophy size={38} /></span><span className="eyebrow">THREE SETS. ONE CHAMPION.</span><h2>{game.players.find((p) => p.id === game.winnerId)?.name} wins!</h2><p>A brilliant bit of deal-making. The table is yours.</p><FinalTable game={game} /><LeaderboardPanel entries={leaderboard} limit={3} title="BIGGEST WINS" />
         {onlineMode
           ? (online.room?.hostId === online.playerId
             ? <>
