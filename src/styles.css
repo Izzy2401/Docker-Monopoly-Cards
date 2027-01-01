@@ -383,6 +383,11 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .payment-group-heading b { margin-left: auto; color: var(--ink); letter-spacing: 0; }
 .payment-empty-note { margin: 14px 0 10px; color: #7b8175; font-size: var(--ui-small); line-height: 1.45; text-align: left; }
 .warn-callout { border-color: #e0b46a; background: #fdf3dc; color: #7a5a1e; }
+.stakes { display: flex; flex-direction: column; gap: 9px; margin: 12px 0 4px; }
+.stakes-group { border: 1px solid #e2ded1; border-radius: 10px; padding: 9px 10px; background: #fffdf7; }
+.stakes-heading { display: flex; align-items: baseline; gap: 8px; font-size: var(--ui-label); font-weight: 700; letter-spacing: .7px; color: #7d8577; }
+.stakes-heading b { margin-left: auto; color: var(--ink); letter-spacing: 0; }
+.stakes-cards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .choice-confirm { border-color: var(--coral) !important; box-shadow: 0 0 0 2px rgba(217,104,74,.18); }
 .payment-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 13px auto 8px; border-radius: 50%; background: #e9c56e; color: #5c4c25; }
 .interaction-dialog h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 23px; line-height: 1.2; margin: 8px 0; }
