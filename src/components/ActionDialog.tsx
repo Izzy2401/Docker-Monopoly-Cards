@@ -119,17 +119,26 @@ export function RentDialog({ game, onAction, onClose }: { game: GameState; onAct
 export function WildcardDialog({ game, card, onAction, onClose }: { game: GameState; card: Card; onAction: ActionRunner; onClose: () => void }) {
   const player = game.players[game.currentPlayer];
   const currentSet = player.properties.find((set) => set.cards.some((c) => c.id === card.id));
+  // Leaving a set with a House/Hotel makes it incomplete, so the improvement is discarded.
+  const breaksImprovement = Boolean(currentSet && (currentSet.house || currentSet.hotel) && currentSet.cards.length - 1 < PROPERTIES[currentSet.color].size);
+  const [pending, setPending] = useState<PropertyColor | null>(null);
+  const move = (color: PropertyColor) => {
+    if (breaksImprovement && pending !== color) { setPending(color); return; }
+    if (onAction({ type: 'reassign_wildcard', cardId: card.id, color })) onClose();
+  };
   return (
     <div className="modal-backdrop">
       <section className="interaction-dialog rent-dialog" role="dialog" aria-modal="true" aria-label="Move property wildcard">
         <button className="dialog-close" onClick={onClose} aria-label="Close wildcard move"><X size={20} /></button>
         <span className="eyebrow">FREE REARRANGEMENT · YOUR TURN</span><h2>Move this wildcard</h2>
         <p className="action-help">Currently in {currentSet ? PROPERTIES[currentSet.color].name : 'your properties'}. Moving a wildcard does not use a play.</p>
+        {breaksImprovement && <p className="info-callout warn-callout">This set holds a {currentSet?.hotel ? 'Hotel' : 'House'}. Moving the wildcard leaves it incomplete, so the {currentSet?.hotel ? 'Hotel' : 'House'} is discarded.</p>}
         <div className="choice-button-list">{card.colors.map((color) => {
           const dest = player.properties.find((s) => s.color === color);
           const full = (dest?.cards.length ?? 0) >= PROPERTIES[color].size;
-          return <button className="choice-button" key={color} disabled={currentSet?.color === color || full} onClick={() => { if (onAction({ type: 'reassign_wildcard', cardId: card.id, color })) onClose(); }}><i style={{ background: PROPERTIES[color].color }} /><span><strong>{PROPERTIES[color].name}</strong><small>{currentSet?.color === color ? 'Current set' : full ? 'Set complete' : 'Move to this set'}</small></span><ChevronRight size={17} /></button>;
+          return <button className={`choice-button ${pending === color ? 'choice-confirm' : ''}`} key={color} disabled={currentSet?.color === color || full} onClick={() => move(color)}><i style={{ background: PROPERTIES[color].color }} /><span><strong>{PROPERTIES[color].name}</strong><small>{currentSet?.color === color ? 'Current set' : full ? 'Set complete' : pending === color ? 'Click again to discard the improvement' : 'Move to this set'}</small></span><ChevronRight size={17} /></button>;
         })}</div>
+        {pending && <button className="text-button" onClick={() => setPending(null)}>Keep the improvement</button>}
       </section>
     </div>
   );

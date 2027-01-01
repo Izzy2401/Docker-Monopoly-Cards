@@ -40,6 +40,10 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
     setSelected(debtor ? suggestedPayment(debtor, amount) : []);
   }, [debtor?.id, amount, interaction.description]);
   const available = debtor ? payableCards(debtor) : [];
+  const bankedIds = new Set(debtor?.bank.map((card) => card.id) ?? []);
+  const bankCards = available.filter((card) => bankedIds.has(card.id));
+  const tableCards = available.filter((card) => !bankedIds.has(card.id));
+  const excluded = debtor ? [...debtor.bank, ...debtor.properties.flatMap((set) => set.cards)].filter((card) => card.value <= 0) : [];
   const selectedTotal = available.filter((card) => selected.includes(card.id)).reduce((sum, card) => sum + cardValue(card), 0);
   const availableTotal = available.reduce((sum, card) => sum + cardValue(card), 0);
   const enough = selectedTotal >= Math.min(amount, availableTotal);
@@ -87,13 +91,27 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
                   : <p>Minimum possible: ${suggestionTotal}M — overpays by ${minimumOverpay}M because no exact combination exists.</p>}
               {availableTotal >= interaction.amount && <button className="secondary-button" onClick={() => setSelected(suggestion)}>Use minimum</button>}
             </div>
-            <div className="payment-card-grid">
-              {available.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} title={`${card.name} · $${card.value}M`} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />}{card.kind === 'action' ? `${card.name} · ` : ''}${card.value}M</span></button>)}
-            </div>
+            {bankCards.length > 0 && <>
+              <div className="payment-group-heading"><span>BANK · CASH</span><b>${bankCards.reduce((sum, card) => sum + card.value, 0)}M</b></div>
+              <div className="payment-card-grid">
+                {bankCards.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} title={`${card.name} · $${card.value}M`} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />}{card.kind === 'action' ? `${card.name} · ` : ''}${card.value}M</span></button>)}
+              </div>
+            </>}
+            {tableCards.length > 0 && <>
+              <div className="payment-group-heading"><span>PROPERTIES ON THE TABLE</span><b>${tableCards.reduce((sum, card) => sum + card.value, 0)}M</b></div>
+              <div className="payment-card-grid">
+                {tableCards.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} title={`${card.name} · $${card.value}M`} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />}{card.kind === 'action' ? `${card.name} · ` : ''}${card.value}M</span></button>)}
+              </div>
+            </>}
             <button className="primary-button full-button" disabled={!enough} onClick={() => onAction({ type: 'pay', cardIds: selected })}><HandCoins size={18} /> Pay ${selectedTotal}M{currentOverpay > 0 ? ` · overpay $${currentOverpay}M` : ''}</button>
           </div>
         )}
-        {canPay && available.length === 0 && <button className="primary-button full-button" onClick={() => onAction({ type: 'allow' })}>No cards to pay</button>}
+        {canPay && available.length === 0 && <>
+          <p className="payment-empty-note">{excluded.length > 0
+            ? `Nothing on your table can be paid — ${excluded.map((card) => card.name).join(', ')} ${excluded.length === 1 ? 'has' : 'have'} no cash value. You pay nothing.`
+            : 'You have no bank cards and no properties to pay with. You pay nothing.'}</p>
+          <button className="primary-button full-button" onClick={() => onAction({ type: 'allow' })}>Pay nothing <HandCoins size={18} /></button>
+        </>}
         {!respondentIsHuman && interaction.type === 'payment' && debtor?.isBot && <div className="bot-thinking"><span className="thinking-dots"><i /><i /><i /></span>{debtor.name} is choosing payment cards…</div>}
       </section>
     </div>
