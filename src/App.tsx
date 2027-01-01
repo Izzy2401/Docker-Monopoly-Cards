@@ -14,6 +14,7 @@ import { createDeck, PLAYER_COLORS } from './game/constants';
 import { completeSets, createGame } from './game/engine';
 import { commandActor, executeCommand, type GameCommand } from './game/commands';
 import { runBotStep } from './game/ai';
+import { groupHand } from './game/hand';
 import { loadLeaderboard, recordWin, type LeaderboardEntry } from './leaderboard';
 import { BOT_SPEED_MS, loadSettings, saveSettings, type Settings } from './settings';
 import { interactionRespondent } from './game/engine';
@@ -125,6 +126,8 @@ export default function App() {
   const viewPlayer = game ? onlineMode && online.playerId ? game.players.find((player) => player.id === online.playerId) : game.players[game.currentPlayer] : undefined;
   const humanCount = localGame?.players.filter((p) => !p.isBot).length ?? 0;
   const selectedCard = useMemo(() => viewPlayer && selectedCardId ? viewPlayer.hand.find((c) => c.id === selectedCardId) : undefined, [viewPlayer, selectedCardId]);
+  // The engine keeps the hand in draw order; group similar cards together for display.
+  const displayHand = useMemo(() => groupHand(viewPlayer?.hand ?? []), [viewPlayer?.hand]);
   const wildcardCard = viewPlayer && wildcardId ? viewPlayer.properties.flatMap((set) => set.cards).find((card) => card.id === wildcardId) : undefined;
 
   useEffect(() => {
@@ -306,7 +309,7 @@ export default function App() {
       <section className={`hand-dock ${player.isBot ? 'bot-hand-dock' : ''}`}>
         <div className="hand-dock-heading"><div><span className="eyebrow">{player.isBot ? 'OPPONENT HAND' : isMyTurn ? 'YOUR HAND · YOUR TURN' : 'YOUR HAND'}</span><strong>{player.hand.length} cards</strong></div>{!player.isBot && <span className="hand-hint">{game.phase === 'discard' ? 'Select cards to discard' : 'Select a card to see what you can do'}</span>}</div>
         <div className={`hand-cards ${player.hand.length >= 6 ? 'hand-dense' : ''}`}>
-          {player.isBot ? player.hand.map((card, index) => <CardBack key={card.id} style={{ '--card-index': index } as React.CSSProperties} />) : handRevealed ? player.hand.map((card, index) => <CardView key={card.id} card={card} className="hand-card-deal" style={{ '--card-index': index } as React.CSSProperties} selected={selectedCardId === card.id} disabled={!canPlay && game.phase !== 'discard'} onClick={() => { if (game.phase === 'discard') act({ type: 'discard', cardId: card.id }); else if (canPlay) setSelectedCardId(selectedCardId === card.id ? null : card.id); }} />) : <div className="hand-covered"><CardBack /><CardBack /><CardBack /><span>Hand hidden for the next player</span></div>}
+          {player.isBot ? player.hand.map((card, index) => <CardBack key={card.id} style={{ '--card-index': index } as React.CSSProperties} />) : handRevealed ? displayHand.map((card, index) => <CardView key={card.id} card={card} className="hand-card-deal" style={{ '--card-index': index } as React.CSSProperties} selected={selectedCardId === card.id} disabled={!canPlay && game.phase !== 'discard'} onClick={() => { if (game.phase === 'discard') act({ type: 'discard', cardId: card.id }); else if (canPlay) setSelectedCardId(selectedCardId === card.id ? null : card.id); }} />) : <div className="hand-covered"><CardBack /><CardBack /><CardBack /><span>Hand hidden for the next player</span></div>}
         </div>
         {handRevealed && game.phase === 'discard' && <div className="discard-counter">Discard {player.hand.length - 7} more card{player.hand.length - 7 === 1 ? '' : 's'}</div>}
       </section>
