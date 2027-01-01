@@ -179,7 +179,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .property-mini-icon { display: grid; place-items: center; line-height: 0; opacity: .95; }
 .property-mini-name { max-width: 100%; font-size: .72em; line-height: 1.05; white-space: normal; overflow-wrap: anywhere; letter-spacing: -.1px; }
 .property-mini-value { font-size: .9em; margin-top: auto; opacity: .82; }
-.improvement { height: 20px; display: flex; align-items: center; gap: 1px; font-size: 6px; background: #ede2c7; border-radius: 3px; padding: 0 3px; }
+.improvement { height: 22px; display: flex; align-items: center; gap: 2px; font-size: 7px; font-weight: 700; background: #ede2c7; border: 1px solid #d8c49a; border-radius: 4px; padding: 0 4px; color: #6b5327; }
 .set-complete { background: #e0e9d7; border-color: #aabd94; }
 .set-complete .property-group-title b { color: #456b42; }
 .rent-progress { display: flex; gap: 3px; margin-top: 6px; }
@@ -430,6 +430,13 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .leaderboard-breakdown { display: block; margin: 6px 0 7px; color: rgba(247,242,231,.5); font-size: var(--ui-label); }
 .leaderboard-card-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .leaderboard-card-list span { padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,.07); color: rgba(247,242,231,.65); font-size: var(--ui-label); }
+.leaderboard-roster { list-style: none; margin: 9px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.leaderboard-roster li { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 5px; background: rgba(255,255,255,.04); font-size: var(--ui-label); color: rgba(247,242,231,.7); }
+.leaderboard-roster li.roster-winner { background: rgba(231,184,92,.14); }
+.roster-name { display: flex; align-items: center; gap: 5px; color: var(--cream); font-weight: 600; }
+.roster-tag { margin-left: auto; color: rgba(247,242,231,.4); font-size: var(--ui-label); }
+.roster-winner .roster-tag { color: var(--gold); }
+.roster-value { color: var(--gold); font-weight: 700; }
 .landing-gear { margin-right: 4px; }
 .choice-confirm { border-color: var(--coral) !important; box-shadow: 0 0 0 2px rgba(217,104,74,.18); }
 .payment-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 13px auto 8px; border-radius: 50%; background: #e9c56e; color: #5c4c25; }
@@ -937,7 +944,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .property-mini { width: var(--mini-w); height: var(--mini-h); padding: 5px 4px; font-size: var(--mini-title); border-radius: 4px; }
 .property-mini-value { font-size: var(--mini-value); }
 .property-group-compact .property-mini { width: calc(var(--mini-w) * .82); height: calc(var(--mini-h) * .82); font-size: calc(var(--mini-title) * .82); }
-.improvement { font-size: 8px; height: 24px; }
+.improvement { font-size: 9px; height: 26px; }
 .empty-properties { min-height: 62px; font-size: 11px; }
 .bank-display { font-size: 11px; gap: 7px; margin-top: 11px; }
 .bank-display strong { font-size: 13px; }

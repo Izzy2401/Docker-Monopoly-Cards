@@ -1,9 +1,20 @@
 import type { Card, GameState } from './game/types';
+import { PROPERTIES } from './game/constants';
 
 export interface LeaderboardCard {
   name: string;
   value: number;
   kind: Card['kind'];
+}
+
+/** One seat at the table when the win was recorded. */
+export interface LeaderboardRosterEntry {
+  name: string;
+  isBot: boolean;
+  /** Bank + property + improvement value at the end of the game. */
+  value: number;
+  sets: number;
+  isWinner: boolean;
 }
 
 export interface LeaderboardEntry {
@@ -16,6 +27,8 @@ export interface LeaderboardEntry {
   improvements: number;
   sets: number;
   players: number;
+  /** Everyone seated at the table. Absent on wins recorded before rosters were stored. */
+  roster?: LeaderboardRosterEntry[];
   at: number;
   /** The winner's table at the end, so a win can be recalled in full. */
   cards: LeaderboardCard[];
@@ -77,8 +90,15 @@ export function recordWin(game: GameState): LeaderboardEntry[] {
     bank: totals.bank,
     properties: totals.properties,
     improvements: totals.improvements,
-    sets: winner.properties.filter((set) => set.cards.length >= 2).length,
+    sets: winner.properties.filter((set) => set.cards.length >= PROPERTIES[set.color].size).length,
     players: game.players.length,
+    roster: game.players.map((player) => ({
+      name: player.name,
+      isBot: player.isBot,
+      value: winValue(player).total,
+      sets: player.properties.filter((set) => set.cards.length >= PROPERTIES[set.color].size).length,
+      isWinner: player.id === winner.id,
+    })),
     at: Date.now(),
     cards,
   };

@@ -458,4 +458,48 @@ describe('leaderboard', () => {
     expect(ranked.map((entry) => entry.value)).toEqual([10, 6]);
     expect(loadLeaderboard()).toHaveLength(2);
   });
+
+  it('records who was at the table, separating people from bots', () => {
+    const store = new Map<string, string>();
+    (globalThis as unknown as { localStorage: unknown }).localStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value); },
+      removeItem: (key: string) => { store.delete(key); },
+    };
+    const game = createGame([
+      { name: 'You', isBot: false },
+      { name: 'Bot One', isBot: true },
+      { name: 'Bot Two', isBot: true },
+    ]);
+    game.winnerId = game.players[0].id;
+    game.players[0].bank = [{ id: 'm1', kind: 'money', name: '$5M', value: 5, colors: [] }];
+    game.players[1].bank = [{ id: 'm2', kind: 'money', name: '$3M', value: 3, colors: [] }];
+
+    const [entry] = recordWin(game);
+    expect(entry.roster).toHaveLength(3);
+    expect(entry.roster?.map((player) => player.isBot)).toEqual([false, true, true]);
+    expect(entry.roster?.filter((player) => player.isBot)).toHaveLength(2);
+    expect(entry.roster?.find((player) => player.isWinner)?.name).toBe('You');
+    expect(entry.roster?.find((player) => player.name === 'Bot One')?.value).toBe(3);
+  });
+
+  it('only counts a set as complete at its own colour size', () => {
+    const store = new Map<string, string>();
+    (globalThis as unknown as { localStorage: unknown }).localStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value); },
+      removeItem: (key: string) => { store.delete(key); },
+    };
+    const game = createGame(Array.from({ length: 2 }, (_, index) => ({ name: `P${index + 1}`, isBot: true })));
+    game.winnerId = game.players[0].id;
+    // Lightblue needs three cards; two must not count as a set.
+    game.players[0].properties = [{
+      color: 'lightblue',
+      cards: [
+        { id: 'l1', kind: 'property', name: 'Lightblue', value: 1, colors: ['lightblue'] },
+        { id: 'l2', kind: 'property', name: 'Lightblue', value: 1, colors: ['lightblue'] },
+      ],
+    }];
+    expect(recordWin(game)[0].sets).toBe(0);
+  });
 });
