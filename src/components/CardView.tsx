@@ -128,9 +128,9 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
   );
 }
 
-export function CardBack({ count, deck = false }: { count?: number; deck?: boolean }) {
+export function CardBack({ count, deck = false, style }: { count?: number; deck?: boolean; style?: React.CSSProperties }) {
   return (
-    <div className={`card-back ${deck ? 'deck-back' : ''}`}>
+    <div className={`card-back ${deck ? 'deck-back' : ''}`} style={style}>
       <div className="card-back-pattern" />
       <div className="card-back-logo"><Crown size={deck ? 25 : 15} /><span>DH</span></div>
       {count !== undefined && <span className="card-back-count">{count}</span>}
