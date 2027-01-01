@@ -499,18 +499,20 @@ export function cardValue(card: Card) {
   return card.value;
 }
 
-type PaymentSelection = { ids: string[]; propertyCount: number };
+type PaymentSelection = { ids: string[]; propertyCount: number; brokenSets: number; sets: Set<string> };
 
 function betterPaymentSelection(candidate: PaymentSelection, incumbent: PaymentSelection) {
+  // Breaking a complete set costs far more than the card's face value, so avoid it first.
+  if (candidate.brokenSets !== incumbent.brokenSets) return candidate.brokenSets < incumbent.brokenSets;
   // Keep property cards on the table when two selections have the same value.
   if (candidate.propertyCount !== incumbent.propertyCount) return candidate.propertyCount < incumbent.propertyCount;
   return candidate.ids.length < incumbent.ids.length;
 }
 
-function paymentSelection(cards: Card[], target: number, bankIds: Set<string>): string[] {
+function paymentSelection(cards: Card[], target: number, bankIds: Set<string>, setOfCard: (card: Card) => string | undefined): string[] {
   const total = cards.reduce((sum, card) => sum + cardValue(card), 0);
   const states: Array<PaymentSelection | undefined> = Array.from({ length: total + 1 }, () => undefined);
-  states[0] = { ids: [], propertyCount: 0 };
+  states[0] = { ids: [], propertyCount: 0, brokenSets: 0, sets: new Set<string>() };
 
   // Table values are small integers, so a bounded subset-sum search is exact and cheap.
   // Unlike a greedy ascending sort, this can discover a single exact $2M card.
@@ -519,9 +521,13 @@ function paymentSelection(cards: Card[], target: number, bankIds: Set<string>): 
       const previous = states[sum];
       if (!previous) continue;
       const nextSum = sum + cardValue(card);
+      const setKey = setOfCard(card);
       const candidate: PaymentSelection = {
         ids: [...previous.ids, card.id],
         propertyCount: previous.propertyCount + (bankIds.has(card.id) ? 0 : 1),
+        // Count how many complete sets this selection would dismantle.
+        brokenSets: previous.brokenSets + (setKey && !previous.sets.has(setKey) ? 1 : 0),
+        sets: new Set([...previous.sets, ...(setKey ? [setKey] : [])]),
       };
       const incumbent = states[nextSum];
       if (!incumbent || betterPaymentSelection(candidate, incumbent)) states[nextSum] = candidate;
@@ -541,7 +547,23 @@ export function suggestedPayment(p: GameState['players'][number], amount: number
   const total = available.reduce((sum, card) => sum + cardValue(card), 0);
   if (total <= amount) return available.map((card) => card.id);
   const bankIds = new Set(p.bank.map((card) => card.id));
-  return paymentSelection(available, Math.min(amount, total), bankIds);
+  // A set that is already complete is only "broken" once a card leaves it, so every
+  // card in a complete set is a candidate for the penalty. Incomplete sets cost nothing.
+  const completeSetsOf = new Map<string, number>();
+  for (const set of p.properties) {
+    if (set.cards.length >= PROPERTIES[set.color].size) completeSetsOf.set(set.color, set.cards.length);
+  }
+  return paymentSelection(available, Math.min(amount, total), bankIds, (card) => {
+    for (const [color, size] of completeSetsOf) {
+      if (card.colors.length === 1 && card.colors[0] === color && size > 0) return color;
+      // Wildcards count toward whichever set they are sitting in.
+      if (card.colors.length > 1) {
+        const owner = p.properties.find((set) => set.color === color && set.cards.some((held) => held.id === card.id));
+        if (owner) return color;
+      }
+    }
+    return undefined;
+  });
 }
 
 export function payInteraction(state: GameState, selectedIds: string[]): GameState {

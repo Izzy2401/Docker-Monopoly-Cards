@@ -1,12 +1,51 @@
-import { Check, HandCoins, OctagonX, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Check, HandCoins, OctagonX, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PROPERTIES } from '../game/constants';
 import { cardValue, completeSets, interactionLabel, interactionRespondent, payableCards, suggestedPayment } from '../game/engine';
 import type { GameCommand } from '../game/commands';
-import type { Card, GameState, Player } from '../game/types';
+import type { Card, GameState, Player, PropertyColor, PropertySet } from '../game/types';
 import { CardView } from './CardView';
 
 type ActionRunner = (command: GameCommand) => boolean;
+
+type PaymentGroup =
+  | { kind: 'bank'; label: string; total: number; cards: Card[] }
+  | { kind: 'set'; set: PropertySet; label: string; total: number; cards: Card[] };
+
+function setOf(player: Player, card: Card): PropertySet | undefined {
+  return player.properties.find((set) => set.cards.some((held) => held.id === card.id) || set.house?.id === card.id || set.hotel?.id === card.id);
+}
+
+/** Groups payable cards so the debtor can see which cards belong together. */
+function paymentGroups(player: Player, payable: Card[]): PaymentGroup[] {
+  const bankCards = payable.filter((card) => player.bank.some((held) => held.id === card.id));
+  const groups: PaymentGroup[] = [];
+  if (bankCards.length) {
+    groups.push({ kind: 'bank', label: 'BANK · CASH', total: bankCards.reduce((sum, card) => sum + card.value, 0), cards: bankCards });
+  }
+  for (const set of player.properties) {
+    const held = [...set.cards, ...(set.house ? [set.house] : []), ...(set.hotel ? [set.hotel] : [])];
+    const cards = payable.filter((card) => held.some((owned) => owned.id === card.id));
+    if (!cards.length) continue;
+    groups.push({
+      kind: 'set',
+      set,
+      label: PROPERTIES[set.color].name,
+      total: cards.reduce((sum, card) => sum + card.value, 0),
+      cards,
+    });
+  }
+  return groups;
+}
+
+function setCompleteness(set: PropertySet): { complete: boolean; text: string } {
+  const size = PROPERTIES[set.color].size;
+  const complete = set.cards.length >= size;
+  return {
+    complete,
+    text: `${set.cards.length}/${size}${complete ? ' · complete' : ''}${set.house ? ' · House' : ''}${set.hotel ? ' · Hotel' : ''}`,
+  };
+}
 
 function tableCard(player: Player, cardId: string): Card | undefined {
   for (const set of player.properties) {
@@ -50,9 +89,6 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
     setSelected(debtor ? suggestedPayment(debtor, amount) : []);
   }, [debtor?.id, amount, interaction.description]);
   const available = debtor ? payableCards(debtor) : [];
-  const bankedIds = new Set(debtor?.bank.map((card) => card.id) ?? []);
-  const bankCards = available.filter((card) => bankedIds.has(card.id));
-  const tableCards = available.filter((card) => !bankedIds.has(card.id));
   const excluded = debtor ? [...debtor.bank, ...debtor.properties.flatMap((set) => set.cards)].filter((card) => card.value <= 0) : [];
   const selectedTotal = available.filter((card) => selected.includes(card.id)).reduce((sum, card) => sum + cardValue(card), 0);
   const availableTotal = available.reduce((sum, card) => sum + cardValue(card), 0);
@@ -62,6 +98,22 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
   const exact = suggestionTotal === amount;
   const minimumOverpay = Math.max(0, suggestionTotal - amount);
   const currentOverpay = Math.max(0, selectedTotal - amount);
+  // Grouping lets the debtor see which cards sit together before choosing.
+  const groups = debtor ? paymentGroups(debtor, available) : [];
+  const setForCard = (card: Card): PropertySet | undefined => debtor ? setOf(debtor, card) : undefined;
+  const selectedSetIds = new Map<PropertyColor, number>();
+  for (const card of available) {
+    if (!selected.includes(card.id)) continue;
+    const set = setForCard(card);
+    if (!set) continue;
+    selectedSetIds.set(set.color, (selectedSetIds.get(set.color) ?? 0) + 1);
+  }
+  // A complete set is broken the moment one of its cards leaves the table.
+  const brokenSets = [...selectedSetIds.entries()]
+    .map(([color]) => debtor?.properties.find((candidate) => candidate.color === color))
+    .filter((set): set is PropertySet => Boolean(set))
+    .filter((set) => set.cards.length >= PROPERTIES[set.color].size);
+  const setsWithImprovements = brokenSets.filter((set) => Boolean(set.house || set.hotel));
   const actor = game.players.find((p) => p.id === (interaction.type === 'payment' ? interaction.creditorId : interaction.actorId))!;
   const target = game.players.find((p) => p.id === (interaction.type === 'payment' ? interaction.debtorId : interaction.targetId))!;
   const canPay = interaction.type === 'payment' && !blocked && !debtor?.isBot && (!onlineViewerId || debtor?.id === onlineViewerId);
@@ -123,18 +175,43 @@ export function InteractionDialog({ game, onAction, onlineViewerId }: { game: Ga
                   : <p>Minimum possible: ${suggestionTotal}M — overpays by ${minimumOverpay}M because no exact combination exists.</p>}
               {availableTotal >= interaction.amount && <button className="secondary-button" onClick={() => setSelected(suggestion)}>Use minimum</button>}
             </div>
-            {bankCards.length > 0 && <>
-              <div className="payment-group-heading"><span>BANK · CASH</span><b>${bankCards.reduce((sum, card) => sum + card.value, 0)}M</b></div>
-              <div className="payment-card-grid">
-                {bankCards.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} title={`${card.name} · $${card.value}M`} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />}{card.kind === 'action' ? `${card.name} · ` : ''}${card.value}M</span></button>)}
-              </div>
-            </>}
-            {tableCards.length > 0 && <>
-              <div className="payment-group-heading"><span>PROPERTIES ON THE TABLE</span><b>${tableCards.reduce((sum, card) => sum + card.value, 0)}M</b></div>
-              <div className="payment-card-grid">
-                {tableCards.map((card) => <button className={selected.includes(card.id) ? 'payment-card payment-card-selected' : 'payment-card'} key={card.id} title={`${card.name} · $${card.value}M`} onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}><CardView card={card} small /><span>{selected.includes(card.id) && <Check size={12} />}{card.kind === 'action' ? `${card.name} · ` : ''}${card.value}M</span></button>)}
-              </div>
-            </>}
+            {groups.map((group) => {
+              const groupSet = group.kind === 'set' ? group.set : undefined;
+              const completeness = groupSet ? setCompleteness(groupSet) : undefined;
+              const chosen = group.cards.filter((card) => selected.includes(card.id));
+              const leavesSet = groupSet && chosen.length > 0;
+              return (
+                <div className={`payment-group ${leavesSet ? 'payment-group-touched' : ''}`} key={group.kind === 'set' ? group.set.color : 'bank'}>
+                  <div className="payment-group-heading">
+                    {groupSet && <i className="set-swatch" style={{ background: PROPERTIES[groupSet.color].color }} />}
+                    <span>{group.kind === 'set' ? group.label.toUpperCase() : group.label}</span>
+                    {completeness && <em className={completeness.complete ? 'set-complete' : ''}>{completeness.text}</em>}
+                    <b>${group.total}M</b>
+                  </div>
+                  {leavesSet && <p className="payment-group-warning"><AlertTriangle size={13} />Paying from this set breaks it into {completeness?.complete ? 'an incomplete set' : 'smaller parts'} — {chosen.map((card) => card.name).join(', ')} leave{chosen.length === 1 ? 's' : ''} the set.</p>}
+                  <div className="payment-card-grid">
+                    {group.cards.map((card) => {
+                      const cardSet = setForCard(card);
+                      const inCompleteSet = cardSet ? setCompleteness(cardSet).complete : false;
+                      return <button
+                        className={[
+                          'payment-card',
+                          selected.includes(card.id) ? 'payment-card-selected' : '',
+                          inCompleteSet ? 'payment-card-from-set' : '',
+                        ].filter(Boolean).join(' ')}
+                        key={card.id}
+                        title={`${card.name} · $${card.value}M${inCompleteSet ? ` · in your ${PROPERTIES[cardSet!.color].name} set` : ''}`}
+                        onClick={() => setSelected((current) => current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id])}
+                      >
+                        <CardView card={card} small />
+                        <span>{selected.includes(card.id) && <Check size={12} />}{card.kind === 'action' ? `${card.name} · ` : ''}${card.value}M</span>
+                      </button>;
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+            {brokenSets.length > 0 && <p className="payment-break-callout"><AlertTriangle size={14} />This payment breaks {brokenSets.length === 1 ? `your complete ${PROPERTIES[brokenSets[0].color].name} set` : `${brokenSets.length} complete sets`}. Pay anyway if you need to — the set is not lost for good.{setsWithImprovements.length > 0 ? ` A ${setsWithImprovements[0].hotel ? 'Hotel' : 'House'} on ${PROPERTIES[setsWithImprovements[0].color].name} will be discarded.` : ''}</p>}
             <button className="primary-button full-button" disabled={!enough} onClick={() => onAction({ type: 'pay', cardIds: selected })}><HandCoins size={18} /> Pay ${selectedTotal}M{currentOverpay > 0 ? ` · overpay $${currentOverpay}M` : ''}</button>
           </div>
         )}
