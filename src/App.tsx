@@ -20,6 +20,7 @@ import { loadLeaderboard, recordWin, type LeaderboardEntry } from './leaderboard
 import { BOT_SPEED_MS, loadSettings, saveSettings, type Settings } from './settings';
 import { interactionRespondent } from './game/engine';
 import type { GameState, PlayerSetup } from './game/types';
+import { applyTheme, watchSystemTheme } from './theme';
 import { OnlineLobbyView } from './online/OnlineLobbyView';
 import { useOnlineSession } from './online/useOnlineSession';
 
@@ -136,6 +137,13 @@ export default function App() {
     document.addEventListener('pointerdown', unlock);
     return () => document.removeEventListener('pointerdown', unlock);
   }, []);
+
+  // The theme is a data-theme attribute on <html>, so every surface follows it.
+  // "System" also follows the OS live while the page is open.
+  useEffect(() => {
+    applyTheme(settings.theme);
+    return watchSystemTheme(settings.theme, () => applyTheme(settings.theme));
+  }, [settings.theme]);
 
   const lastSound = useRef('');
   const parseRentAmount = (event: string) => Number(event.match(/\$(\d+)M/)?.[1] ?? 0);

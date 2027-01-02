@@ -1,7 +1,8 @@
 import { X } from 'lucide-react';
 import {
   BOT_SPEED_LABEL, BOT_SPEEDS, DIFFICULTIES, DIFFICULTY_HINT, DIFFICULTY_LABEL,
-  type BotSpeed, type Difficulty, type Settings,
+  THEMES, THEME_HINT, THEME_LABEL,
+  type BotSpeed, type Difficulty, type Settings, type ThemeMode,
 } from '../settings';
 
 export function SettingsDialog({ settings, onChange, onClose }: {
@@ -40,6 +41,15 @@ export function SettingsDialog({ settings, onChange, onClose }: {
             ))}
           </div>
           <p className="setting-hint">How long the computer pauses between moves.</p>
+        </div>
+        <div className="setting-block">
+          <label className="field-label">APPEARANCE</label>
+          <div className="segmented-control settings-segments">
+            {THEMES.map((mode) => (
+              <button key={mode} className={settings.theme === mode ? 'segment-active' : ''} aria-pressed={settings.theme === mode} onClick={() => onChange({ ...settings, theme: mode as ThemeMode })}>{THEME_LABEL[mode]}</button>
+            ))}
+          </div>
+          <p className="setting-hint">{THEME_HINT[settings.theme]}</p>
         </div>
       </section>
     </div>
