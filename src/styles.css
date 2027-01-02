@@ -284,8 +284,13 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .game-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 265px; gap: 13px; padding: 13px 20px 8px; }
 .table-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .opponents-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(210px, 17vw, 320px), 1fr)); gap: 9px; flex: 0 0 auto; }
-.table-center-row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 14vw, 320px); gap: 8px; flex: 1; min-height: 0; }
-.player-table { min-height: 200px; }
+.table-center-row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 14vw, 320px); grid-template-rows: minmax(0, 1fr); gap: 8px; flex: 1; min-height: 0; }
+/* The money bar is the last thing in the table, so it is pinned as a footer and
+   the property grid scrolls above it. With a lot of cards on the table the money
+   stays on screen instead of being pushed out of the play area. */
+.player-table { display: flex; flex-direction: column; min-height: 0; }
+.player-table > * { flex: 0 0 auto; }
+.player-table .table-property-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .game-sidebar { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .turn-panel { background: var(--cream); color: var(--ink); border-radius: 13px; padding: 15px; flex: 0 0 auto; }
 .turn-panel-top { display: flex; justify-content: space-between; align-items: center; }
