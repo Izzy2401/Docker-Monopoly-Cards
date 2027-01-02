@@ -117,6 +117,10 @@ a { color: inherit; }
 button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow: 0 10px 20px rgba(12,25,20,.25), inset 0 0 0 1px rgba(20,35,28,.12); }
 .game-card.card-selected { transform: translateY(-12px); box-shadow: 0 0 0 3px var(--gold), 0 12px 24px rgba(0,0,0,.3); }
 .game-card.card-disabled { filter: saturate(.65); opacity: .7; }
+/* The hand stays fully opaque: dimming every card while you wait for your turn
+   made the whole hand read as see-through. `button:disabled` still sets the
+   not-allowed cursor, so unplayable cards are still marked. */
+.hand-cards .game-card.card-disabled { opacity: 1; filter: none; }
 .card-corner { position: absolute; right: 8px; top: 7px; z-index: 3; font-size: 11px; font-weight: 700; }
 .card-body { height: 100%; padding: 18px 10px 23px; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; }
 .property-band { position: absolute; left: 0; right: 0; height: 22px; top: calc(var(--band-index, 0) * 11px); }
