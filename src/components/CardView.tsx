@@ -107,6 +107,7 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
     <div className={`property-group ${compact ? 'property-group-compact' : ''} ${full ? 'set-complete' : ''}`} style={style}>
       <div className="property-group-title"><i style={{ background: info.color }} /><span>{info.name}</span><b>{cards.length}/{info.size}</b></div>
       <div className="property-mini-fan">
+        <div className="property-mini-stack">
         {cards.map((card, index) => {
           const wild = card.colors.length > 1;
           const anyColor = card.colors.length > 2;
@@ -122,6 +123,7 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
             ? <button className={classes} key={card.id} style={style} onClick={() => onCardClick(card)} aria-label={`Move ${card.name}`} title={hint}>{mini}</button>
             : <div className={classes} key={card.id} style={style} title={hint}>{mini}</div>;
         })}
+        </div>
         {(house || hotel) && <span className="improvement-stack">
           {house && <span className="improvement"><Home size={11} /> H</span>}
           {hotel && <span className="improvement"><Hotel size={11} /> HT</span>}
