@@ -211,6 +211,17 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
   0%, 100% { opacity: .62; }
   50% { opacity: 1; }
 }
+/* Every placed set prints its whole rent ladder, not just the pips, so the rent a
+   card is worth is readable without picking it back up. */
+.property-group .rent-ladder-set { justify-content: flex-start; gap: 3px; margin-top: 6px; }
+.property-group .rent-ladder-set .rent-ladder-label { margin-bottom: 2px; }
+.property-group .rent-ladder-set .rent-step { font-size: 7.5px; }
+.property-group .rent-ladder-set .rent-step::before { width: 9px; height: 3px; margin-bottom: 2px; }
+.property-group .rent-ladder-set .rent-step small { font-size: .7em; margin-top: 1px; }
+.property-group .rent-ladder-set .rent-step b { color: var(--text-2); }
+.property-group .rent-ladder-set .rent-step-reached::before { background: var(--money-strong); }
+.property-group .rent-ladder-set .rent-step-reached b { color: var(--money-strong); }
+.property-group-compact .rent-ladder-set .rent-step { font-size: 7px; }
 .rent-progress { display: flex; gap: 3px; margin-top: 6px; }
 .rent-progress i { height: 2px; flex: 1; background: var(--surface-3); border-radius: 2px; }
 .rent-progress .filled { background: #7e9873; }
@@ -377,6 +388,19 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .hand-cards .rent-ladder-label { font-size: calc(var(--hand-caption) * .85); }
 .hand-cards .card-back { width: calc(var(--hand-w) * .58); height: calc(var(--hand-h) * .58); margin-left: calc(var(--hand-w) * -.24); translate: 0 calc(var(--card-index, 0) * -1 * var(--hand-stagger, 0px)); z-index: calc(60 - var(--card-index, 0)); }
 .hand-cards .card-back:first-child { margin-left: 0; }
+/* Vertical card wallet: one column, every card in front of the one above it, so only
+   the top third of each card but the last stays readable. */
+.card-stack { display: flex; flex-direction: column; align-items: center; gap: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+.card-stack > * { flex: 0 0 auto; margin-top: calc(var(--stack-h, 108px) * -0.667); z-index: auto; }
+.card-stack > *:first-child { margin-top: 0; }
+.card-stack > *:hover { z-index: 200; }
+/* The dock's card backs carry a descending z-index from the sideways fan; inside the
+   wallet, document order has to decide so the lowest card sits in front. */
+.card-stack > .card-back { z-index: auto; }
+.hand-cards.card-stack { --stack-w: calc(var(--hand-w) * .42); --stack-h: calc(var(--hand-h) * .42); justify-content: flex-start; align-items: center; height: min(44vh, 340px); min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 6px 4px 8px; }
+.hand-cards.card-stack > .card-back { width: var(--stack-w); height: var(--stack-h); margin-left: 0; translate: none; }
+/* Push the wallet down so the fully visible card stays put while the column grows upward. */
+.hand-cards.card-stack > .card-back:first-child { margin-top: auto; }
 .hand-covered { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
 .hand-covered .card-back { margin-left: -25px; }
 .hand-covered span { color: #8d9285; font-size: 10px; margin-left: 15px; }
@@ -597,7 +621,13 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .final-player-body { padding: 2px 11px 11px; display: flex; flex-direction: column; gap: 9px; }
 .final-group { display: flex; flex-direction: column; gap: 4px; }
 .final-group-label { font-size: var(--ui-label); font-weight: 700; letter-spacing: .8px; color: rgba(247,242,231,.4); }
-.final-cards { display: flex; flex-wrap: wrap; gap: 5px; }
+/* --stack-h tracks .card-small's height (108px) so the overlap stays at one third. */
+.final-cards { --stack-h: 108px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.final-cards > * { flex: 0 0 auto; margin-top: calc(var(--stack-h) * -0.667); z-index: auto; }
+.final-cards > *:first-child { margin-top: 0; }
+.final-cards > *:hover { z-index: 200; }
+/* House and Hotel read as their own block under the column, not as another card in it. */
+.final-cards > .final-improvements { margin-top: 6px; }
 .final-improvements { display: flex; flex-direction: column; gap: 5px; }
 .final-empty { margin: 2px 0; color: rgba(247,242,231,.4); font-size: var(--ui-label); }
 .winner-stats { display: flex; flex-direction: column; gap: 6px; margin: 20px 0; }
@@ -683,6 +713,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
   .hand-cards.hand-dense { --hand-overlap: .18; }
   .hand-cards .game-card { translate: 0; }
   .hand-cards .card-back { translate: 0; }
+  .hand-cards.card-stack { height: min(34vh, 240px); }
   .hand-cards .game-card { width: var(--hand-w); height: var(--hand-h); scroll-snap-align: start; }
   .hand-cards .card-body strong { font-size: var(--hand-title); }
   .hand-cards .money-value { font-size: var(--hand-money); }
