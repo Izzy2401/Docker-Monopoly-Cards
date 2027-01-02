@@ -839,9 +839,9 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .privacy-mini-switch { display: flex; background: rgba(255,255,255,.06); padding: 3px; border-radius: 7px; }
 .privacy-mini-switch button { display: flex; align-items: center; gap: 4px; border: 0; border-radius: 5px; background: transparent; color: rgba(247,242,231,.4); padding: 5px 8px; font-size: 8px; }
 .privacy-mini-switch .privacy-selected { background: rgba(231,184,92,.16); color: var(--gold); }
-.room-seats-heading { display: flex; align-items: center; justify-content: space-between; color: #8a9182; font-size: 9px; margin-bottom: 12px; }
+.room-seats-heading { display: flex; align-items: center; justify-content: space-between; color: var(--text-2); font-size: 9px; margin-bottom: 12px; }
 .room-player-list { display: flex; flex-direction: column; gap: 7px; }
-.room-player { display: flex; align-items: center; gap: 10px; min-height: 51px; border: 1px solid #e0ddd2; background: #fffdf7; border-radius: 9px; padding: 7px 10px; position: relative; }
+.room-player { display: flex; align-items: center; gap: 10px; min-height: 51px; border: 1px solid var(--border-2); background: var(--surface-2); border-radius: 9px; padding: 7px 10px; position: relative; }
 .room-avatar { width: 33px; height: 33px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #e7b85c; color: var(--ink); font-family: 'Playfair Display', Georgia, serif; font-size: 16px; font-weight: 700; }
 .room-avatar.avatar-1 { background: #d9684a; color: white; }
 .room-avatar.avatar-2 { background: #71a88a; }
@@ -853,10 +853,10 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .room-avatar.avatar-4 { background: #d59ab1; }
 .room-player > div { display: flex; flex-direction: column; min-width: 0; }
 .room-player strong { font-size: 10px; }
-.room-player div span { color: #93988b; font-size: 8px; margin-top: 3px; }
+.room-player div span { color: var(--text-2); font-size: 8px; margin-top: 3px; }
 .room-player > svg { margin-left: auto; color: #c39a42; }
 .room-player-empty { border-style: dashed; background: transparent; opacity: .55; }
-.room-player-empty .room-avatar { background: #e5e2d8; color: #979c8e; font-family: inherit; }
+.room-player-empty .room-avatar { background: var(--surface-3); color: var(--text-2); font-family: inherit; }
 .room-player-empty > div { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
 .player-disconnected { opacity: .55; }
 .kick-button { margin-left: 5px; border: 0; background: #f1e5df; color: #a25b47; width: 22px; height: 22px; border-radius: 50%; }
