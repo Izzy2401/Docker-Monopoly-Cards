@@ -197,6 +197,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .property-mini-icon { display: grid; place-items: center; line-height: 0; opacity: .95; }
 .property-mini-name { max-width: 100%; font-size: .72em; line-height: 1.05; white-space: normal; overflow-wrap: anywhere; letter-spacing: -.1px; }
 .property-mini-value { font-size: .9em; margin-top: auto; opacity: .82; }
+.improvement-stack { display: flex; flex-direction: column; gap: 3px; }
 .improvement { height: 22px; display: flex; align-items: center; gap: 2px; font-size: 7px; font-weight: 700; background: #ede2c7; border: 1px solid #d8c49a; border-radius: 4px; padding: 0 4px; color: #6b5327; }
 .set-complete { background: var(--set-complete-bg); border-color: var(--set-complete-border); }
 /* A completed set is framed by a glowing ring in its own colour, so finished
@@ -235,6 +236,9 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .seat-properties .property-group-title b { color: rgba(245,240,228,.45); }
 .seat-properties .set-complete { background: rgba(113,168,138,.15); border-color: color-mix(in srgb, var(--property, #71a88a) 60%, transparent); }
 .property-group-compact .property-mini { width: 23px; height: 26px; font-size: 6px; }
+/* The House/Hotel stack is taller than a single chip, so the opponent seats keep it tight. */
+.property-group-compact .improvement { height: 18px; font-size: 6px; }
+.property-group-compact .improvement-stack { gap: 2px; }
 .empty-properties { width: 100%; display: flex; align-items: center; justify-content: center; gap: 5px; color: rgba(245,240,228,.25); border: 1px dashed rgba(255,255,255,.1); border-radius: 7px; font-size: 8px; min-height: 50px; }
 .bank-display { display: flex; align-items: center; gap: 5px; margin-top: 8px; color: rgba(245,240,228,.48); font-size: 8px; }
 .bank-display strong { color: #e7c777; font-size: 10px; }
@@ -594,6 +598,7 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .final-group { display: flex; flex-direction: column; gap: 4px; }
 .final-group-label { font-size: var(--ui-label); font-weight: 700; letter-spacing: .8px; color: rgba(247,242,231,.4); }
 .final-cards { display: flex; flex-wrap: wrap; gap: 5px; }
+.final-improvements { display: flex; flex-direction: column; gap: 5px; }
 .final-empty { margin: 2px 0; color: rgba(247,242,231,.4); font-size: var(--ui-label); }
 .winner-stats { display: flex; flex-direction: column; gap: 6px; margin: 20px 0; }
 .winner-stat-row { display: flex; align-items: center; gap: 9px; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; padding: 9px 12px; color: rgba(247,242,231,.62); font-size: var(--ui-small); text-align: left; }

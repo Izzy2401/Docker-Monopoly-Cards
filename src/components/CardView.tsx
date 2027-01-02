@@ -122,8 +122,10 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
             ? <button className={classes} key={card.id} style={style} onClick={() => onCardClick(card)} aria-label={`Move ${card.name}`} title={hint}>{mini}</button>
             : <div className={classes} key={card.id} style={style} title={hint}>{mini}</div>;
         })}
-        {house && <span className="improvement"><Home size={11} /> H</span>}
-        {hotel && <span className="improvement"><Hotel size={11} /> HT</span>}
+        {(house || hotel) && <span className="improvement-stack">
+          {house && <span className="improvement"><Home size={11} /> H</span>}
+          {hotel && <span className="improvement"><Hotel size={11} /> HT</span>}
+        </span>}
       </div>
       {!compact && <div className="rent-progress">{info.rent.map((_, index) => <i key={index} className={index < cards.length ? 'filled' : ''} />)}</div>}
     </div>

@@ -6,14 +6,15 @@ import { winValue } from '../leaderboard';
 import type { Card, GameState, Player } from '../game/types';
 import { CardView } from './CardView';
 
-type Group = { label: string; cards: Card[] };
+type Group = { label: string; cards: Card[]; improvements?: Card[] };
 
 function groupsOf(player: Player): Group[] {
   const groups: Group[] = [];
   if (player.bank.length) groups.push({ label: 'BANK', cards: player.bank });
   for (const set of player.properties) {
-    const cards = [...set.cards, ...(set.house ? [set.house] : []), ...(set.hotel ? [set.hotel] : [])];
-    groups.push({ label: PROPERTIES[set.color].name.toUpperCase(), cards });
+    // House and Hotel stay separate so they can be stacked under each other.
+    const improvements = [...(set.house ? [set.house] : []), ...(set.hotel ? [set.hotel] : [])];
+    groups.push({ label: PROPERTIES[set.color].name.toUpperCase(), cards: set.cards, improvements });
   }
   if (player.hand.length) groups.push({ label: 'HAND', cards: player.hand });
   return groups;
@@ -47,7 +48,7 @@ export function FinalTable({ game }: { game: GameState }) {
               {expanded && <div className="final-player-body">
                 {groupsOf(player).map((group) => <div className="final-group" key={group.label}>
                   <span className="final-group-label">{group.label}</span>
-                  <div className="final-cards">{group.cards.map((card) => <CardView card={card} small key={card.id} />)}</div>
+                  <div className="final-cards">{group.cards.map((card) => <CardView card={card} small key={card.id} />)}{group.improvements?.length ? <span className="final-improvements">{group.improvements.map((card) => <CardView card={card} small key={card.id} />)}</span> : null}</div>
                 </div>)}
                 {!player.bank.length && !player.properties.length && !player.hand.length && <p className="final-empty">Nothing on the table.</p>}
               </div>}
