@@ -1,5 +1,6 @@
 import type { GameCommand } from '../game/commands';
 import type { GameState } from '../game/types';
+import type { BotSpeed, Difficulty } from '../settings';
 
 export type RoomStatus = 'waiting' | 'playing';
 
@@ -8,6 +9,8 @@ export interface PublicLobby {
   name: string;
   hostName: string;
   players: number;
+  /** How many of those seats are computer players. */
+  bots: number;
   maxPlayers: number;
   status: RoomStatus;
 }
@@ -17,6 +20,9 @@ export interface RoomPlayerView {
   name: string;
   connected: boolean;
   isHost: boolean;
+  isBot: boolean;
+  /** Only set for computer players. */
+  difficulty?: Difficulty;
 }
 
 export interface RoomChatMessage {
@@ -34,6 +40,8 @@ export interface RoomSnapshot {
   status: RoomStatus;
   hostId: string;
   players: RoomPlayerView[];
+  /** How long the computer pauses between moves in this room. */
+  botSpeed: BotSpeed;
   game?: GameState;
   chat: RoomChatMessage[];
   createdAt: number;
@@ -48,6 +56,8 @@ export type ClientMessage =
   | { type: 'start_game' }
   | { type: 'return_to_lobby' }
   | { type: 'kick_player'; playerId: string }
+  | { type: 'add_bot' }
+  | { type: 'set_bot_speed'; botSpeed: BotSpeed }
   | { type: 'chat'; text: string }
   | { type: 'action'; command: GameCommand }
   | { type: 'list_lobbies' };

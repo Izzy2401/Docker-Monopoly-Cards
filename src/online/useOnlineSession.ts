@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameCommand } from '../game/commands';
+import type { BotSpeed } from '../settings';
 import type { ClientMessage, PublicLobby, RoomSnapshot, ServerMessage } from './protocol';
 
 const STORAGE_KEY = 'deal-house-online-session';
@@ -126,6 +127,8 @@ export function useOnlineSession() {
   // same socket in order.
   const rematch = () => send({ type: 'return_to_lobby' }) && send({ type: 'start_game' });
   const kickPlayer = (id: string) => send({ type: 'kick_player', playerId: id });
+  const addBot = () => send({ type: 'add_bot' });
+  const setBotSpeed = (botSpeed: BotSpeed) => send({ type: 'set_bot_speed', botSpeed });
   const chat = (text: string) => send({ type: 'chat', text });
   const action = (command: GameCommand) => send({ type: 'action', command });
   const reconnect = () => connect(true);
@@ -133,7 +136,7 @@ export function useOnlineSession() {
   return {
     socket, room, playerId, token, lobbies, connected, error,
     connect, disconnect, refreshLobbies, createRoom, joinRoom, leaveRoom, setPrivacy,
-    startGame, returnToLobby, rematch, kickPlayer, chat, action, reconnect,
+    startGame, returnToLobby, rematch, kickPlayer, addBot, setBotSpeed, chat, action, reconnect,
   };
 }
 

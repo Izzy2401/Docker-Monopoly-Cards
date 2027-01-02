@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { createGame } from '../src/game/engine';
 import { executeCommand } from '../src/game/commands';
 import type { GameCommand } from '../src/game/commands';
+import { runBotStep } from '../src/game/ai';
+import { BOT_SPEED_MS, BOT_SPEEDS, DIFFICULTIES } from '../src/settings';
+import type { BotSpeed, Difficulty } from '../src/settings';
 import type { Card, GameState } from '../src/game/types';
 import type {
   ClientMessage, PublicLobby, RoomChatMessage, RoomSnapshot, ServerMessage,
@@ -12,6 +15,9 @@ interface RoomPlayer {
   name: string;
   token: string;
   connected: boolean;
+  isBot: boolean;
+  /** Computer players only; humans ignore it. */
+  difficulty?: Difficulty;
   disconnectTimer?: ReturnType<typeof setTimeout>;
 }
 
@@ -22,6 +28,10 @@ interface Room {
   status: 'waiting' | 'playing';
   hostId: string;
   players: RoomPlayer[];
+  /** How long the computer pauses between moves in this room. */
+  botSpeed: BotSpeed;
+  /** Pending computer turn, so it can be cancelled when the game ends. */
+  botTimer?: ReturnType<typeof setTimeout>;
   game?: GameState;
   chat: RoomChatMessage[];
   createdAt: number;
@@ -32,10 +42,12 @@ export interface SocketContext {
   playerId?: string;
 }
 
-const MAX_PLAYERS = 5;
+const MAX_PLAYERS = 8;
 const MAX_ROOMS = 100;
 const DISCONNECT_GRACE_MS = 120_000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/** Names dealt out to computer players, in order. */
+const BOT_NAMES = ['Rook', 'Ace', 'Duke', 'Baron', 'Jewel', 'Marlo', 'Vera', 'Otto'];
 
 function cleanName(value: unknown, fallback = 'Player') {
   const name = typeof value === 'string' ? value.replace(/[<>]/g, '').trim().slice(0, 18) : '';
@@ -77,6 +89,7 @@ export class RoomManager {
         name: room.name,
         hostName: this.player(room, room.hostId)?.name ?? 'Host',
         players: room.players.length,
+        bots: room.players.filter((player) => player.isBot).length,
         maxPlayers: MAX_PLAYERS,
         status: room.status,
       }));
@@ -89,7 +102,7 @@ export class RoomManager {
     const room: Room = {
       code: this.uniqueCode(), name: cleanRoomName(message.roomName, hostName),
       isPrivate: Boolean(message.isPrivate), status: 'waiting', hostId: '',
-      players: [], chat: [], createdAt: Date.now(),
+      players: [], botSpeed: 'normal', chat: [], createdAt: Date.now(),
     };
     const host = this.newPlayer(hostName);
     room.hostId = host.id;
@@ -165,10 +178,12 @@ export class RoomManager {
     if (room.status !== 'waiting') throw new Error('The game has already started.');
     if (room.players.length < 2) throw new Error('At least two players are needed to start.');
     if (room.players.some((candidate) => !candidate.connected)) throw new Error('Wait for disconnected players to reconnect before starting.');
-    room.game = createGame(room.players.map((candidate) => ({ id: candidate.id, name: candidate.name, isBot: false })));
+    room.game = createGame(room.players.map((candidate) => ({ id: candidate.id, name: candidate.name, isBot: candidate.isBot })));
     room.status = 'playing';
     room.chat.push({ id: randomUUID(), playerId: 'system', name: 'Table', text: 'The game has started. Three complete sets win!', at: Date.now() });
     this.broadcast(room);
+    // The computer may be first to act.
+    this.scheduleBot(room);
     this.broadcastLobbies();
   }
 
@@ -177,6 +192,7 @@ export class RoomManager {
     if (player.id !== room.hostId) throw new Error('Only the host can open a new table.');
     room.game = undefined;
     room.status = 'waiting';
+    this.clearBotTimer(room);
     this.broadcast(room);
     this.broadcastLobbies();
   }
@@ -186,6 +202,7 @@ export class RoomManager {
     if (!room.game || room.status !== 'playing') throw new Error('There is no active game.');
     room.game = executeCommand(room.game, command, player.id);
     this.broadcast(room);
+    this.scheduleBot(room);
   }
 
   chat(context: SocketContext, text: string) {
@@ -208,6 +225,57 @@ export class RoomManager {
     this.broadcastLobbies();
   }
 
+  addBot(context: SocketContext) {
+    const { room, player } = this.requirePlayer(context);
+    if (player.id !== room.hostId) throw new Error('Only the host can add computer players.');
+    if (room.status !== 'waiting') throw new Error('Computer players can only be added before the game starts.');
+    if (room.players.length >= MAX_PLAYERS) throw new Error('That table is full.');
+    room.players.push(this.newBot(room));
+    this.broadcast(room);
+    this.broadcastLobbies();
+  }
+
+  setBotSpeed(context: SocketContext, botSpeed: BotSpeed) {
+    const { room, player } = this.requirePlayer(context);
+    if (player.id !== room.hostId) throw new Error('Only the host can change the computer speed.');
+    if (!BOT_SPEEDS.includes(botSpeed)) throw new Error('Unknown computer speed.');
+    room.botSpeed = botSpeed;
+    this.broadcast(room);
+  }
+
+  /**
+   * Queue the next computer move. The server drives bots rather than a client:
+   * a bot must keep playing even if the host closes the tab, and a client must
+   * never be able to send commands on another seat's behalf.
+   */
+  private scheduleBot(room: Room) {
+    this.clearBotTimer(room);
+    if (room.status !== 'playing' || !room.game) return;
+    const active = room.game.players[room.game.currentPlayer];
+    if (!active?.isBot) return;
+    room.botTimer = setTimeout(() => this.runBot(room), BOT_SPEED_MS[room.botSpeed]);
+  }
+
+  private runBot(room: Room) {
+    room.botTimer = undefined;
+    if (room.status !== 'playing' || !room.game) return;
+    const active = room.game.players[room.game.currentPlayer];
+    if (!active?.isBot) return;
+    const seat = room.players.find((player) => player.id === active.id);
+    const next = runBotStep(room.game, seat?.difficulty ?? 'normal');
+    // null means nothing a computer can do: the game is over or a person is up.
+    if (!next) return;
+    room.game = next;
+    this.broadcast(room);
+    this.scheduleBot(room);
+  }
+
+  private clearBotTimer(room: Room) {
+    if (!room.botTimer) return;
+    clearTimeout(room.botTimer);
+    room.botTimer = undefined;
+  }
+
   roomFor(context: SocketContext) {
     const { room } = this.requirePlayer(context);
     return room;
@@ -225,7 +293,15 @@ export class RoomManager {
   }
 
   private newPlayer(name: string): RoomPlayer {
-    return { id: `player-${randomUUID()}`, name, token: randomUUID(), connected: true };
+    return { id: `player-${randomUUID()}`, name, token: randomUUID(), connected: true, isBot: false };
+  }
+
+  /** A computer player with a difficulty drawn at random, so no two tables play alike. */
+  private newBot(room: Room): RoomPlayer {
+    const taken = new Set(room.players.map((player) => player.name));
+    const name = BOT_NAMES.find((candidate) => !taken.has(candidate)) ?? `Bot ${room.players.length + 1}`;
+    const difficulty = DIFFICULTIES[Math.floor(Math.random() * DIFFICULTIES.length)];
+    return { id: `bot-${randomUUID()}`, name, token: randomUUID(), connected: true, isBot: true, difficulty };
   }
 
   private player(room: Room, playerId: string) {
@@ -243,12 +319,15 @@ export class RoomManager {
   private removePlayer(room: Room, player: RoomPlayer) {
     if (player.disconnectTimer) clearTimeout(player.disconnectTimer);
     room.players = room.players.filter((candidate) => candidate.id !== player.id);
-    if (room.players.length === 0) {
+    // A room with only computer players left has nobody to play for, so it goes.
+    if (!room.players.some((candidate) => !candidate.isBot)) {
+      this.clearBotTimer(room);
       this.rooms.delete(room.code);
       this.broadcastLobbies();
       return;
     }
-    if (room.hostId === player.id) room.hostId = room.players[0].id;
+    // The host is always a person, so a computer never inherits the controls.
+    if (room.hostId === player.id) room.hostId = (room.players.find((candidate) => !candidate.isBot) ?? room.players[0]).id;
     this.broadcast(room);
     this.broadcastLobbies();
   }
@@ -257,7 +336,11 @@ export class RoomManager {
     return {
       code: room.code, name: room.name, isPrivate: room.isPrivate, status: room.status,
       hostId: room.hostId, createdAt: room.createdAt,
-      players: room.players.map((player) => ({ id: player.id, name: player.name, connected: player.connected, isHost: player.id === room.hostId })),
+      players: room.players.map((player) => ({
+        id: player.id, name: player.name, connected: player.connected, isHost: player.id === room.hostId,
+        isBot: player.isBot, difficulty: player.difficulty,
+      })),
+      botSpeed: room.botSpeed,
       game: room.game && viewerId ? sanitizeGame(room.game, viewerId) : undefined,
       chat: room.chat.slice(-30),
     };
