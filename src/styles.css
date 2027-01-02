@@ -621,13 +621,9 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .final-player-body { padding: 2px 11px 11px; display: flex; flex-direction: column; gap: 9px; }
 .final-group { display: flex; flex-direction: column; gap: 4px; }
 .final-group-label { font-size: var(--ui-label); font-weight: 700; letter-spacing: .8px; color: rgba(247,242,231,.4); }
-/* --stack-h tracks .card-small's height (108px) so the overlap stays at one third. */
-.final-cards { --stack-h: 108px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
-.final-cards > * { flex: 0 0 auto; margin-top: calc(var(--stack-h) * -0.667); z-index: auto; }
-.final-cards > *:first-child { margin-top: 0; }
-.final-cards > *:hover { z-index: 200; }
-/* House and Hotel read as their own block under the column, not as another card in it. */
-.final-cards > .final-improvements { margin-top: 6px; }
+/* The final table is a flat wrap: the vertical wallet belongs to the opponent's hand
+   during play, not to the results review. */
+.final-cards { display: flex; flex-wrap: wrap; gap: 5px; }
 .final-improvements { display: flex; flex-direction: column; gap: 5px; }
 .final-empty { margin: 2px 0; color: rgba(247,242,231,.4); font-size: var(--ui-label); }
 .winner-stats { display: flex; flex-direction: column; gap: 6px; margin: 20px 0; }
