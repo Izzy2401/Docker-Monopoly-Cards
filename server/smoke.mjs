@@ -70,6 +70,16 @@ try {
   ({ lobbies } = await response.json());
   assert(lobbies.some((lobby) => lobby.code === code));
 
+  // Computer players can be seated before the game starts, and removed again.
+  alice.send({ type: 'add_bot' });
+  const seated = await alice.wait((message) => message.type === 'snapshot' && message.room.players.some((player) => player.isBot), 'bot seated');
+  const bot = seated.room.players.find((player) => player.isBot);
+  assert(bot, 'the added seat should be a computer player');
+  alice.send({ type: 'set_bot_speed', botSpeed: 'fast' });
+  await alice.wait((message) => message.type === 'snapshot' && message.room.botSpeed === 'fast', 'bot speed');
+  alice.send({ type: 'kick_player', playerId: bot.id });
+  await alice.wait((message) => message.type === 'snapshot' && !message.room.players.some((player) => player.isBot), 'bot removed');
+
   alice.send({ type: 'start_game' });
   const aliceGame = await alice.wait((message) => message.type === 'snapshot' && message.room.game, 'Alice game');
   await bob.wait((message) => message.type === 'snapshot' && message.room.game, 'Bob game');
@@ -89,7 +99,7 @@ try {
   alice.send({ type: 'chat', text: 'Hello table' });
   await alice.wait((message) => message.type === 'snapshot' && message.room.chat.some((entry) => entry.text === 'Hello table'), 'chat');
 
-  console.log('PASS: concurrent rooms, visibility switching, game start, private hands, turn authorization, drawing, chat');
+  console.log('PASS: concurrent rooms, visibility switching, bot seats, game start, private hands, turn authorization, drawing, chat');
 } finally {
   for (const client of clients) client.close();
 }

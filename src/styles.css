@@ -855,6 +855,13 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .room-player strong { font-size: 10px; }
 .room-player div span { color: var(--text-2); font-size: 8px; margin-top: 3px; }
 .room-player > svg { margin-left: auto; color: #c39a42; }
+.room-bot-tag { margin-left: auto; padding: 2px 5px; border-radius: 4px; background: rgba(231,184,92,.2); color: var(--gold); font-size: 7px; font-weight: 700; letter-spacing: .8px; }
+.room-bot-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 13px; }
+.bot-speed-switch { display: flex; align-items: center; gap: 8px; }
+.bot-speed-switch > span { color: var(--text-2); font-size: var(--ui-label); letter-spacing: .8px; text-transform: uppercase; }
+.bot-speed-switch > div { display: flex; gap: 3px; padding: 3px; border-radius: 7px; background: var(--surface-3); }
+.bot-speed-switch button { border: 0; border-radius: 5px; background: transparent; color: var(--text-2); padding: 5px 9px; font-size: 8px; }
+.bot-speed-switch button.privacy-selected { background: rgba(231,184,92,.4); color: var(--text-1); }
 .room-player-empty { border-style: dashed; background: transparent; opacity: .55; }
 .room-player-empty .room-avatar { background: var(--surface-3); color: var(--text-2); font-family: inherit; }
 .room-player-empty > div { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }

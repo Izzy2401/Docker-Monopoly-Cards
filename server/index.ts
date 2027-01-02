@@ -125,6 +125,8 @@ wss.on('connection', (socket) => {
         case 'start_game': rooms.startGame(context); break;
         case 'return_to_lobby': rooms.returnToLobby(context); break;
         case 'kick_player': rooms.kickPlayer(context, message.playerId); break;
+        case 'add_bot': rooms.addBot(context); break;
+        case 'set_bot_speed': rooms.setBotSpeed(context, message.botSpeed); break;
         case 'chat': rooms.chat(context, message.text); break;
         case 'action': rooms.action(context, message.command); break;
         case 'list_lobbies': send(socket, { type: 'lobbies', lobbies: rooms.publicLobbies() }); break;
