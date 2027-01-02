@@ -185,7 +185,15 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .property-group-title i { width: 7px; height: 7px; border-radius: 2px; flex: 0 0 auto; }
 .property-group-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .property-group-title b { margin-left: auto; font-size: 8px; color: var(--text-2); }
-.property-mini-fan { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 7px; min-height: 27px; }
+/* Placed cards stack in a column like the hand wallet: one width, one x-position,
+   each card in front of the one above it, top third of each card readable. */
+.property-mini-fan { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin-top: 7px; min-height: 0; }
+.property-mini-fan > .property-mini { flex: 0 0 auto; margin-top: calc(var(--mini-stack-h, 43px) * -0.667); }
+.property-mini-fan > .property-mini:first-child { margin-top: 0; }
+/* House and Hotel sit under the column instead of overlapping the last card. */
+.property-mini-fan > .improvement-stack { margin-top: 4px; }
+/* Wild minis are clickable, so hovering lifts the card clear of the one below it. */
+.property-mini-fan > .property-mini:hover { z-index: 5; }
 .property-mini { position: relative; overflow: hidden; width: 27px; height: 31px; border-radius: 3px; background: var(--property); color: white; font-size: 7px; font-weight: 700; padding: 4px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,.12); border: 0; }
 /* Wild properties on the table get three cues: a rainbow bar, a dashed outline and the word WILD/ANY. */
 .property-mini-wild { cursor: pointer; border: 1px dashed rgba(255,255,255,.92); }
@@ -1041,9 +1049,9 @@ button.game-card:hover:not(:disabled) { transform: translateY(-6px); box-shadow:
 .seat-properties .property-group { min-width: max(142px, calc(var(--mini-w) * 2.4)); padding: 8px; }
 .property-group-title { font-size: var(--mini-title); gap: 6px; }
 .property-group-title b { font-size: calc(var(--mini-title) * .9); }
-.property-mini { width: var(--mini-w); height: var(--mini-h); padding: 5px 4px; font-size: var(--mini-title); border-radius: 4px; }
+.property-mini { width: var(--mini-w); height: var(--mini-h); --mini-stack-h: var(--mini-h); padding: 5px 4px; font-size: var(--mini-title); border-radius: 4px; }
 .property-mini-value { font-size: var(--mini-value); }
-.property-group-compact .property-mini { width: calc(var(--mini-w) * .82); height: calc(var(--mini-h) * .82); font-size: calc(var(--mini-title) * .82); }
+.property-group-compact .property-mini { width: calc(var(--mini-w) * .82); height: calc(var(--mini-h) * .82); --mini-stack-h: calc(var(--mini-h) * .82); font-size: calc(var(--mini-title) * .82); }
 .improvement { font-size: 9px; height: 26px; }
 .empty-properties { min-height: 62px; font-size: 11px; }
 .bank-display { font-size: 11px; gap: 7px; margin-top: 11px; }
