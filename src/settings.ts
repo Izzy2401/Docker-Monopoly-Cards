@@ -1,19 +1,31 @@
 export type Difficulty = 'casual' | 'normal' | 'hard';
 export type BotSpeed = 'fast' | 'normal' | 'slow';
+/** Colour scheme: follow the OS/browser, or force one. */
+export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface Settings {
   difficulty: Difficulty;
   botSpeed: BotSpeed;
   /** Play the meme ladder for rent instead of a plain coin sound. */
   memeSounds: boolean;
+  theme: ThemeMode;
 }
 
 const STORAGE_KEY = 'deal-house-settings';
 
-export const DEFAULT_SETTINGS: Settings = { difficulty: 'normal', botSpeed: 'normal', memeSounds: true };
+export const DEFAULT_SETTINGS: Settings = { difficulty: 'normal', botSpeed: 'normal', memeSounds: true, theme: 'system' };
 
 export const DIFFICULTIES: Difficulty[] = ['casual', 'normal', 'hard'];
 export const BOT_SPEEDS: BotSpeed[] = ['fast', 'normal', 'slow'];
+export const THEMES: ThemeMode[] = ['system', 'light', 'dark'];
+
+export const THEME_LABEL: Record<ThemeMode, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+
+export const THEME_HINT: Record<ThemeMode, string> = {
+  system: 'Follows your operating system or browser setting, and updates live when it changes.',
+  light: 'Always the light table.',
+  dark: 'Always the dark table.',
+};
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   casual: 'Casual',
@@ -75,6 +87,7 @@ export function loadSettings(): Settings {
       difficulty: DIFFICULTIES.includes(raw.difficulty as Difficulty) ? (raw.difficulty as Difficulty) : DEFAULT_SETTINGS.difficulty,
       botSpeed: BOT_SPEEDS.includes(raw.botSpeed as BotSpeed) ? (raw.botSpeed as BotSpeed) : DEFAULT_SETTINGS.botSpeed,
       memeSounds: typeof raw.memeSounds === 'boolean' ? raw.memeSounds : DEFAULT_SETTINGS.memeSounds,
+      theme: THEMES.includes(raw.theme as ThemeMode) ? (raw.theme as ThemeMode) : DEFAULT_SETTINGS.theme,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
