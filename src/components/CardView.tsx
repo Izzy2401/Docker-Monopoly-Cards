@@ -127,7 +127,11 @@ export function PropertyGroup({ color, cards, house, hotel, compact = false, onC
           {hotel && <span className="improvement"><Hotel size={11} /> HT</span>}
         </span>}
       </div>
-      {!compact && <div className="rent-progress">{info.rent.map((_, index) => <i key={index} className={index < cards.length ? 'filled' : ''} />)}</div>}
+      {!compact && <div className="rent-progress" aria-hidden="true">{info.rent.map((_, index) => <i key={index} className={index < cards.length ? 'filled' : ''} />)}</div>}
+      <div className="rent-ladder rent-ladder-set" aria-label={`Rent by set: ${info.rent.map((rent, index) => `${index + 1} card${index === info.rent.length - 1 ? '' : 's'} pays $${rent} million`).join(', ')}`}>
+        <span className="rent-ladder-label">RENT</span>
+        {info.rent.map((rent, index) => <span className={`rent-step${index < cards.length ? ' rent-step-reached' : ''}`} key={`${rent}-${index}`}><b>${rent}M</b><small>{index + 1}{index === info.rent.length - 1 ? ' card' : ' cards'}</small></span>)}
+      </div>
     </div>
   );
 }
